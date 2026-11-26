@@ -25,7 +25,7 @@ Top to bottom, on the `background` colour, 13px type in `foreground`:
 - Descriptions come from the app's own command list: the first clause of the command's text, up to the first ". ", " (", ", " or ` to the "`. A command the app does not describe shows its name.
 - A binding that hands the key to the terminal reads "Goes to the program"; one that sends a sequence reads "Types a control sequence into the program". Both sit under "Terminal".
 - A run of numbered bindings, where the key is one digit and the command's argument is that same digit (`ctrl-1` for `tab.select:1` up to `ctrl-9`), is folded into one row whose key chip reads "1–9": the lowest and highest digit with an en dash.
-- Three mod commands have fixed descriptions: `agent-cards.top` "Show the agent at the top of the Agents list" (under Agents), `timed-tabs.close` "Close the tab; a Run tab stops its processes first" and `timed-tabs.run` "Show the Run tab of this space, with its run configs" (both under Tabs).
+- Three mod commands have fixed descriptions: `agent-cards.top` "Show the agent at the top of the Agents list" (under Agents), `timed-tabs.close` "Close the tab; asks when its agent holds a conversation" and `timed-tabs.run` "Show the Run tab of this space, with its run configs" (both under Tabs).
 - It shows no agent status and nothing in it moves.
 
 **Built from:**

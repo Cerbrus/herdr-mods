@@ -8,7 +8,7 @@ const KEY_LABELS = { left: "←", right: "→", up: "↑", down: "↓", pageup: 
 const GROUPS = ["space", "tab", "pane", "agent", "terminal", "layout", "app", "mod"];
 const MOD_COMMANDS = {
   "agent-cards.top": { group: "agent", label: "Show the agent at the top of the Agents list" },
-  "timed-tabs.close": { group: "tab", label: "Close the tab; a Run tab stops its processes first" },
+  "timed-tabs.close": { group: "tab", label: "Close the tab; asks when its agent holds a conversation" },
   "timed-tabs.run": { group: "tab", label: "Show the Run tab of this space, with its run configs" },
 };
 const GROUP_LABELS = { space: "Spaces", tab: "Tabs", pane: "Panes", agent: "Agents", terminal: "Terminal", layout: "Layout", app: "App", mod: "Mods", other: "Other" };

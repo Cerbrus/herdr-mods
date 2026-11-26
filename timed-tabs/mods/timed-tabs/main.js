@@ -1,6 +1,8 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, agents, run, openOverlay, theme, window, shared, setShared, nextCommand, layout, settings, appHome, readTextFile } from "herdr";
+import { spaces, panes, agents, run, hc, openOverlay, theme, window, shared, setShared, nextCommand, layout, settings, appHome, readTextFile } from "herdr";
+
+const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -41,6 +43,31 @@ function closeTab(id) {
   setShared("run-configs.close", { space: space.id, tab: id, at: Date.now() });
 }
 
+function justCleared(screen) {
+  const lines = screen.split(/\r?\n/).map(line => line.replace(/ /g, " ").trim());
+  const prompt = lines.map((line, at) => line.startsWith(PROMPT) && RULE.test(lines[at - 1] ?? "") && RULE.test(lines[at + 1] ?? "")).lastIndexOf(true);
+  return prompt >= 0 && lines[prompt] === PROMPT && CLEARED.test(lines.slice(0, prompt - 1).filter(line => line).pop() ?? "");
+}
+
+async function holdsConversation(tab) {
+  const inTab = agents().filter(a => a.tab === tab);
+  if (!inTab.length) return false;
+  const listed = await hc(["ls", "--all", "--json"]).catch(() => null);
+  if (!listed || listed.code) return true;
+  const turns = new Map((JSON.parse(listed.stdout).terminals ?? []).map(terminal => [terminal.address, terminal.turn]));
+  for (const agent of inTab) {
+    if (turns.get(agent.address) === 0) continue;
+    const screen = await hc(["read", agent.address]).catch(() => null);
+    if (!screen || screen.code || !justCleared(screen.stdout)) return true;
+  }
+  return false;
+}
+
+async function closeChecked(id) {
+  if (!id || !(await holdsConversation(id).catch(() => true))) return closeTab(id);
+  openOverlay({ mod: "confirm", kind: "dialog", width: 420, height: 170, props: { title: "Close this tab?", detail: "Its agent has a conversation that was not cleared.", command: { name: "tab.close", args: { id } } } });
+}
+
 function showRunConfigs() {
   const space = spaces().find(s => s.active);
   if (!space) return;
@@ -56,7 +83,7 @@ export default class Tabs extends View {
       for (;;) {
         const command = await nextCommand();
         if (command === "run" && this.installed["run-configurations"]) showRunConfigs();
-        else if (command === "close") closeTab(spaces().find(s => s.active)?.tabs.find(t => t.active)?.id);
+        else if (command === "close") await closeChecked(spaces().find(s => s.active)?.tabs.find(t => t.active)?.id);
       }
     });
     this.pressed = null;
