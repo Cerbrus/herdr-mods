@@ -37,11 +37,11 @@ Write the answer to `config.js`: `STYLE` is the style's name, `OPTIONS` the extr
 - Click a card: focuses the agent's pane. Click the avatar of an agent with sub-agents: folds or unfolds them. Hover: the time gives way to the pin button.
 - `agent-cards.top` (bound to `alt-a` in `keys.json`): focuses the pane of the agent at the top of the list, in the order pinned, the rest, inactive.
 - The list redraws every 30 seconds so the times stay current.
-- Sorting (Priority, Grouped by space), pinning, group folding, sub-agent trees, peeking at a sub-agent without a pane, the empty-list text and the rail's "»" button behave as the shipped `agents` mod 0.1.16.
+- Sorting (Priority, Grouped by space), pinning, group folding, sub-agent trees, peeking at a sub-agent without a pane, the empty-list text and the rail's "»" button behave as the shipped `agents` mod 0.1.18.
 
 **Built from:**
 
-- One mod, `mods/agent-cards/` (`main.js`, `avatars.js`, `config.js`, `z.svg`, `mod.json`), a clone of the shipped `agents` mod 0.1.16. `mod.json`: `{ "place": "none", "title": "Agents", "cloned_from": { "name": "agents", "version": "0.1.16" } }`. It goes in the layout block where `agents` was: `"content": { "mod": "agent-cards" }`. Start from the shipped `agents/main.js` and add what follows.
+- One mod, `mods/agent-cards/` (`main.js`, `avatars.js`, `config.js`, `z.svg`, `mod.json`), a clone of the shipped `agents` mod 0.1.18. `mod.json`: `{ "place": "none", "title": "Agents", "cloned_from": { "name": "agents", "version": "0.1.18" } }`. It goes in the layout block where `agents` was: `"content": { "mod": "agent-cards" }`. Start from the shipped `agents/main.js` and add what follows.
 - `props`: `sortMenu: true` makes a copy draw the sort popup; the header opens it with `openOverlay({ mod: "agent-cards", kind: "popup", width: 200, height: 140, props: { sortMenu: true } })`.
 - Card: the shipped row at `h(52)`, `gap(10)`, with the program icon replaced by the avatar (inside the shipped `agent-fold-<address>` element) and the rest of the row moved into a `v_flex().gap(6)` holding the 18px line and the context bar. Sub rows use `pl(70)` in place of 39.
 - Avatar: the key is a 16 hex digit hash of `space_name + "\0" + tab_name`. It is fetched once with `fetch` from `https://api.dicebear.com/10.x/<style>/svg?<the style's options>[&<OPTIONS>]&seed=<key>` and written with `writeTextFile` to `data/agent-cards/avatars/<key>-<url hash>.svg` under `appHome()`, where `<url hash>` is the first 6 hex digits of the same hash over the URL without the key. **This reaches the network**: one request per new space and tab name pair, carrying only that hash. Drawn with `image(file).w(44).h(44)`.

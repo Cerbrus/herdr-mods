@@ -84,7 +84,7 @@ The rest only reads: `git`, and folder listings through `cmd`, `powershell` or `
 
 ## After a Herdr update
 
-Agent Cards, Timed Tabs, Space Folders, the `+` menu of Run Configurations and everything in the Borderless Layout are clones of what Herdr 0.1.16 ships. Herdr never updates a clone, so its own changes are merged in here. To get them: update Herdr, pull this repository, install again.
+Agent Cards, Timed Tabs, Space Folders, the `+` menu of Run Configurations and everything in the Borderless Layout are clones of what Herdr 0.1.18 ships. Herdr never updates a clone, so its own changes are merged in here. To get them: update Herdr, pull this repository, install again.
 
 Maintaining the clones:
 

@@ -46,7 +46,7 @@ Clicking, right-clicking and reordering spaces, the git tail, colours, machine h
 
 ## Built from
 
-A clone of the shipped `spaces` mod, version 0.1.16 (`mod.json`: `"place": "none"`, `"title": "Spaces"`, `"cloned_from": { "name": "spaces", "version": "0.1.16" }`). Start from `mod.clone { name: "spaces", as: "space-folders" }`, then put `{ "mod": "space-folders" }` in the layout block that held `spaces`. It needs the `project-picker` mod.
+A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none"`, `"title": "Spaces"`, `"cloned_from": { "name": "spaces", "version": "0.1.18" }`). Start from `mod.clone { name: "spaces", as: "space-folders" }`, then put `{ "mod": "space-folders" }` in the layout block that held `spaces`. It needs the `project-picker` mod.
 
 - `main.js`: the shipped list plus the folder tree. `ordered()` tags each row with its folder and sorts groups (a checkout with its worktrees) by the folder's place in the tree before sending `space.move`. `foldered()` draws loose rows, headers, nested rows and the drop area; `guides()` draws the lines as absolutely placed 1px `div`s. `checkNew()` (the shipped 250ms timer) also seeds once and claims incoming spaces.
 - `folders.js`: the data and every change to it. State is `{ folders: [{ id, name, parent }], of: { <space id>: <folder id> } }` in shared state under `spaces.folders`. `MAX_DEPTH = 3`. Sibling order is the order of `folders`. A folder whose parent is gone counts as top level; a space whose folder is gone counts as loose.

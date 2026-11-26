@@ -116,7 +116,7 @@ A panel that fills its block, 13px text on the `background` colour, square, with
 
 - **Header**, 42px, 1px `border` line below: `Files` in semibold on the left; on the right, in 12px `dim`, the name of the folder shown, or the path of the file being previewed. While a file is previewed a `←` sits in front of the title.
 - **Tree**, scrolling, 6px padding: 28px rows with 7px rounded corners. A folder row has a 12px chevron (right when folded, down when open) and a 14px folder icon; a file row has a 14px file icon. Each level is indented 18px. A changed file has a mark at the end in 11px: `A` in `ansi2`, `D` and `U` in `ansi1`, `M` in the `blocked` colour.
-- **Preview**, in place of the tree: a read-only code editor at 12px in the terminal font with syntax colours from the theme.
+- **Preview**, in place of the tree: a read-only code editor in the terminal font at the terminal font size (`settings().font_size`) with syntax colours from the theme.
 - Messages in `dim`: "Loading files…", "No files", "No folder", an error text, or "File list limited to 500 entries per folder and 5,000 total".
 
 #### How it behaves
@@ -126,14 +126,14 @@ As the shipped `files` mod:
 - It follows the focused pane: its folder, else the space's folder. Switching pane or space switches the tree, and coming back restores the open folders and the previewed file.
 - Click a folder to open or fold it; folding forgets what was open inside it. Click a file to preview it; `←` returns to the tree.
 - Rows show the `hover` background under the pointer.
-- The tree refreshes when the folder changes on disk and every 10 seconds.
+- The tree refreshes when the folder changes on disk and every 10 seconds, less often when a scan of the repository is slow, and not while the window is in the background.
 - `.git` is never listed. Folders come first, then files, by name.
 - A file with a null byte shows "Binary file · no text preview"; a preview is cut at 400,000 characters.
 - It draws no agent status.
 
 #### Built from
 
-One mod, `borderless-files`, a clone of the shipped `files` mod (0.1.16; `mod.json` has `"place": "none"` and `cloned_from`). It takes no `props`. Put it in a layout block: `"content": { "mod": "borderless-files" }`.
+One mod, `borderless-files`, a clone of the shipped `files` mod (0.1.18; `mod.json` has `"place": "none"` and `cloned_from`). It takes no `props`. Put it in a layout block: `"content": { "mod": "borderless-files" }`.
 
 The whole difference from the shipped mod:
 
@@ -144,7 +144,7 @@ Unchanged from the shipped mod:
 
 - `herdr` functions: `spaces`, `panes`, `focused`, `exec`, `readTextFile`, `watchFolder`, `theme`, `settings`, `window`. UI: `Editor`, `EditorState` from `gpui-base`.
 - Programs it runs: `powershell -NoProfile -Command` with `Get-ChildItem` to list a folder on Windows, `sh -c` elsewhere and on remote machines; `git rev-parse --show-toplevel` and `git --no-optional-locks -c core.fsmonitor=false status --porcelain=v1 -z --no-renames --untracked-files=all` for the marks.
-- A 10,000 ms timer plus `watchFolder` on the folder (local folders only).
+- A 500 ms timer that refreshes when one is due (10 seconds after the last, or after a change `watchFolder` reported; local folders only), and the `git status` scan it shares with the Changes panel through `globalThis[Symbol.for("herdr.repoStatus.v2")]`.
 - It runs no commands.
 
 #### Watch out
@@ -175,7 +175,7 @@ A panel that fills its block, 13px text on the `background` colour, square, with
 - **Header**, 42px, 1px `border` line below: `Changes` in semibold, a small bordered count (`3 files`, 10px, `muted`), then on the right the **wrap button** and the totals `+12` in `ansi2` and `−4` in `ansi1` (11px).
   - The wrap button is a 22px square with 4px corners and a 1px border holding a 13px wrap icon. Off: `border`-coloured border, `muted` icon. On: both in `accent`.
 - **File list**, 28px rows, at most as tall as its rows and at least 44px, 1px line below: the status letter (`A` in `ansi2`, `D` and `U` in `ansi1`, `M` in the `blocked` colour), the folder part of the path in `dim`, the file name, and that file's `+` and `−` counts. The open file has the `selected` background.
-- **Diff**, terminal font (`settings().font_family`, else JetBrains Mono) at 11px, 20px rows: a 30px right-aligned line number in `dim`, then the text. Added rows have an `ansi2` tint, removed rows an `ansi1` tint (the colour plus `18` alpha). Hunk headers (`@@ ... @@`) are `dim` on `raised`. A horizontal scrollbar is always shown under the diff, and a vertical one over it.
+- **Diff**, terminal font (`settings().font_family`, else JetBrains Mono) at the terminal font size (`settings().font_size`), rows 1.8 times that size high: a right-aligned line number in `dim`, in a gutter as wide as the longest number (four digits at least), then the text. Added rows have an `ansi2` tint, removed rows an `ansi1` tint (the colour plus `18` alpha). Hunk headers (`@@ ... @@`) are `dim` on `raised`. A horizontal scrollbar is always shown under the diff, and a vertical one over it.
 - **Commit bar**, 1px line above, 10px padding: a 32px field with the placeholder "Commit message" (border turns `accent` while you type) and a `Commit` button, `solid` when it can be used.
 - Messages in `dim`: "Loading changes…", "No uncommitted changes", "No folder", "Not a git repository", "Select a file to view its changes", "Showing the first 1,000 changed files". A failed commit shows its error in `ansi1` above the commit bar.
 
@@ -192,12 +192,12 @@ As the shipped `changes` mod:
 - It follows the focused pane's folder (else the space's) and shows that repository's changes against `HEAD`, untracked files included.
 - The first file's diff shows until you pick another. Click a file to show its diff; click the open file to close it.
 - Enter in the field or a click on `Commit` stages everything and commits it with the message. Escape leaves the field.
-- It refreshes when the repository changes on disk and every 10 seconds.
+- It refreshes when the repository changes on disk and every 10 seconds, less often when a scan of the repository is slow, and not while the window is in the background.
 - Rows show the `hover` background under the pointer. It draws no agent status.
 
 #### Built from
 
-One mod, `borderless-changes`, a clone of the shipped `changes` mod (0.1.16; `mod.json` has `"place": "none"` and `cloned_from`). It takes no `props`. Put it in a layout block: `"content": { "mod": "borderless-changes" }`.
+One mod, `borderless-changes`, a clone of the shipped `changes` mod (0.1.18; `mod.json` has `"place": "none"` and `cloned_from`). It takes no `props`. Put it in a layout block: `"content": { "mod": "borderless-changes" }`.
 
 The whole difference from the shipped mod:
 
@@ -206,20 +206,20 @@ The whole difference from the shipped mod:
 - `this.wrap` starts from `localStorage.getItem("wrap") === "1"`; `toggleWrap` flips it and stores `"1"` or `"0"`.
 - The header gets the button `changes-wrap` between the spacer and the totals. Its `on_mouse_down("left")` stops propagation.
 - The horizontal scroll container `changes-diff-x` gets `.mode("always")` and an `on_size_change` that keeps its size in `this.diffSize` and redraws when wrap is on.
-- `shownRows()` returns the rows to draw. With wrap on it computes `columns = max(20, floor((width - 60) / 6.7))` (60px for the number gutter, 6.7px per character) and calls `wrapRows`, which splits each row whose text is longer into rows of at most `columns` characters. The result is cached per row set and column count.
-- The virtual list (`v_virtual_list("changes-diff", rows.length, 20, ...)`) draws those rows, and the inner element's `min_w` is 0 with wrap on instead of the diff's width.
+- `shownRows(size)` returns the rows to draw, `size` being the font size. With wrap on it computes `columns = max(20, floor((width - this.gutter(size) - 30) / charWidth(size)))` (the shipped number gutter and character width, 30px for the gap and the scrollbar) and calls `wrapRows`, which splits each row whose text is longer into rows of at most `columns` characters. The result is cached per row set and column count.
+- The virtual list (`v_virtual_list("changes-diff", rows.length, rowHeight(size), ...)`) draws those rows, and the inner element's `min_w` is 0 with wrap on instead of the diff's width.
 
 Unchanged from the shipped mod:
 
-- `herdr` functions: `spaces`, `panes`, `focused`, `exec`, `readTextFile`, `watchFolder`, `theme`, `settings`. UI: `InputState`, `Input`, `Scrollbar`, `v_virtual_list`.
+- `herdr` functions: `spaces`, `panes`, `focused`, `exec`, `readTextFile`, `watchFolder`, `theme`, `settings`, `window`. UI: `InputState`, `Input`, `Scrollbar`, `v_virtual_list`.
 - Programs it runs: `git` only. Reads with `--no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false`: `rev-parse --show-toplevel`, `status --porcelain=v1 -z --no-renames --untracked-files=all`, `rev-parse --verify HEAD`, `diff HEAD --numstat -z --no-renames`, `diff HEAD --no-ext-diff --no-textconv --no-color -- <path>`. Writes: `git add -A`, then `git commit -m <message>`.
 - It runs no commands.
 
 #### Watch out
 
 - It runs `git`, and `Commit` stages every change in the repository (`git add -A`) before committing. It reads files outside its own folder. Tell the person before adding it.
-- The diff is a virtual list with a fixed row height of 20px, so a row cannot grow. Wrapping therefore makes more rows, it does not let text flow.
-- The width per character is an estimate (6.7px at 11px). With another font or size a row can still be a little too long; each row is truncated, so the overshoot is cut off, not drawn over its neighbour.
+- The diff is a virtual list with a fixed row height, so a row cannot grow. Wrapping therefore makes more rows, it does not let text flow.
+- The width per character is an estimate (0.64 times the font size, the shipped `charWidth`). With another font a row can still be a little too long; each row is truncated, so the overshoot is cut off, not drawn over its neighbour.
 - Wrapping only starts after the diff area has reported its size once.
 - A tab is drawn as nothing by text elements; the shipped code pads each to the next 4-column stop. Keep that, the wrap counts those characters.
 - A panel without a border needs a layout that draws the lines: a `gap` of 1 between blocks over a `border`-coloured background.
