@@ -1,12 +1,13 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar } from "gpui-base";
-import { exec, theme, run, layout, props, checking, spaces, panes, notify } from "herdr";
+import { exec, hc, theme, run, layout, props, checking, spaces, agents, panes, notify } from "herdr";
 import * as config from "./config.js";
 
 const OWNER = config.OWNER ?? "", REPOS = config.REPOS ?? null, ROOTS = config.ROOTS ?? [], ARGV = config.ARGV ?? ["claude"];
 const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8;
 const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000;
 const TASK_ICON = "icons/agent.svg";
+const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 const TASKS = { review: (number) => `When I say go, review #${number}`, mine: (number) => `When I say go, handle feedback on #${number}`, merge: (number) => `When I say go, merge #${number}`,
   dependabot: (number) => `When I say go, review #${number}, and fix any issues. Work towards finalizing this PR so it can be merged.` };
 const URGENCY = ["red", "yellow", "green", "draft", "waiting"];
@@ -96,6 +97,13 @@ function overview(data) {
   return { mine: order(scoped(data.mine.nodes).map((node) => entry(node, "mine", me))), review: order(incoming.map((node) => entry(node, "review", me))) };
 }
 
+function awaitsFirstMessage(screen, turn) {
+  const lines = screen.split(/\r?\n/).map((line) => line.replace(/\u00a0/g, " ").trim());
+  const prompt = lines.map((line, at) => line.startsWith(PROMPT) && RULE.test(lines[at - 1] ?? "") && RULE.test(lines[at + 1] ?? "")).lastIndexOf(true);
+  if (prompt < 0 || lines[prompt] !== PROMPT) return false;
+  return !turn || CLEARED.test(lines.slice(0, prompt - 1).filter((line) => line).pop() ?? "");
+}
+
 export default class PullRequests extends View {
   init(_props, cx) {
     this.block = props()?.block ?? "prs";
@@ -159,14 +167,37 @@ export default class PullRequests extends View {
     return null;
   }
 
+  async emptyAgent(space) {
+    const idle = agents().filter((agent) => agent.space === space.id && agent.status === "idle");
+    if (!idle.length) return null;
+    const listed = await hc(["ls", "--all", "--json"]).catch(() => null);
+    if (!listed || listed.code) return null;
+    const turns = new Map((JSON.parse(listed.stdout).terminals ?? []).map((terminal) => [terminal.address, terminal.turn]));
+    for (const agent of [...idle.filter((agent) => agent.focused), ...idle.filter((agent) => !agent.focused)]) {
+      const screen = await hc(["read", agent.address]).catch(() => null);
+      if (screen && !screen.code && awaitsFirstMessage(screen.stdout, turns.get(agent.address))) return agent;
+    }
+    return null;
+  }
+
+  async reuse(space, task) {
+    const agent = await this.emptyAgent(space);
+    if (!agent) return false;
+    const sent = await hc(["send", "--if", "idle", agent.address, task]).catch(() => null);
+    if (!sent || sent.code) return false;
+    run("tab.select", { id: agent.tab });
+    run("pane.focus", { terminal: agent.address });
+    return true;
+  }
+
   startTask(item, cx) {
     const task = item.task, space = this.spaceFor(item.repo);
-    if (space) {
-      run("space.select", { id: space.id });
-      run("tab.new", { space: space.id, argv: ARGV, task });
-      return;
-    }
     cx.spawn(async () => {
+      if (space) {
+        run("space.select", { id: space.id });
+        if (!(await this.reuse(space, task))) run("tab.new", { space: space.id, argv: ARGV, task });
+        return;
+      }
       const folder = await this.folderFor(item.repo);
       if (folder) run("space.new", { folder, argv: ARGV, task });
       else notify({ title: `No folder for ${item.repo}`, body: ROOTS.length ? `Looked in ${ROOTS.join(" and ")}` : "List your project folders as ROOTS in mods/pr-inbox/config.js", level: "warning" });

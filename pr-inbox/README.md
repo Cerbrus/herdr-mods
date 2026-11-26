@@ -22,7 +22,7 @@ Folded, it is one line: the counts, and the pull request that needs you most.
   | Open circle | Waiting on others |
 
 - **Reviewers at a glance.** A mark per reviewer at the end of the row: requested, approved, changes requested or commented. Hover for their names.
-- **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), starts a new agent tab and sends it the task: `When I say go, review #409`, and likewise `handle feedback on #412` or `merge #388`. The agent waits for your go.
+- **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `When I say go, review #409`, and likewise `handle feedback on #412` or `merge #388`. The agent waits for your go.
 - **A click on the row** opens the pull request in the browser.
 - It refreshes every five minutes; the arrow at the right refreshes now and shows how old the list is.
 
@@ -63,6 +63,8 @@ The file is yours: an update never overwrites it. Saving it applies at once.
 Click the bar to unfold it and again to fold it. Drag its top edge to make it taller; the height is remembered.
 
 The agent icon looks for a space named after the repository, or one with a terminal in a folder of that name. If there is none, it opens the folder `<root>\<repository>` as a new space.
+
+In a space that is open, an idle agent with an empty session gets the task instead of a new tab: one that never got a message, or one whose last command was `/clear` (Claude Code), with nothing typed at its prompt.
 
 ## Good to know
 

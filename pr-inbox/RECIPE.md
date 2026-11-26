@@ -47,7 +47,7 @@ For a pull request whose author's login starts with `dependabot`, the review tas
 - **Click the bar**: fold or unfold. Unfolding returns to the height it had; the first time the height fits the longer list, up to 8 rows. Drag the block's top edge to resize it.
 - **Click the folded bar's pull request**, or **a row**: open it in the browser.
 - **Click the refresh button**: fetch now. It also fetches every five minutes; ages redraw every minute.
-- **Click a row's agent icon** (only when it has a task): go to the repository's space, open a new tab there running the agent, with the task as its first message. The task is sent at once; its `When I say go, ` prefix makes the agent wait for a go. If no space is open for the repository, its folder is looked up and opened as a new space running the agent with that task.
+- **Click a row's agent icon** (only when it has a task): go to the repository's space and send the task to an idle agent there with an empty session; without one, open a new tab there running the agent, with the task as its first message. The task is sent at once; its `When I say go, ` prefix makes the agent wait for a go. If no space is open for the repository, its folder is looked up and opened as a new space running the agent with that task.
 - **Hover**: rows and the bar get the `hover` background; the agent icon turns `accent` on `raised`. Tooltips: the counts explain each flag, a row gives its text, `repository#number` and each reviewer's first name with their verdict, the agent icon says `New agent tab: <task>`, the refresh button shows the error if there is one.
 
 ## Built from
@@ -67,7 +67,7 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 - Timer: `cx.timer.every(60000)`, which refreshes when the last fetch started five minutes ago or more.
 - Folding: `layout()` to read the block's `size.px` (folded means 29 or less), `run("layout.resize", { id, px })` to set it. The open height is `localStorage` key `height`; the first open is `1 + 28 + 1 + 24 + rows * 24 + 8`.
 - Opening a link: `cx.open_url(url)`.
-- Starting a task: find a local space named as the repository, or one with a pane whose folder has that name (`spaces()`, `panes()`). Found: `space.select { id }`, `tab.new { space, argv: ARGV, task }`. Not found: `exec("cmd", ["/c", "dir", "/b", "/ad", folder])` per root, then `space.new { folder, argv: ARGV, task }`. The app hands `task` to the agent as its first message.
+- Starting a task: find a local space named as the repository, or one with a pane whose folder has that name (`spaces()`, `panes()`). Found: `space.select { id }`, then look for an empty agent: `agents()` of that space with status `idle`, the focused one first; `hc(["ls", "--all", "--json"])` for each terminal's `turn`; `hc(["read", address])` for its screen. An agent is empty when its prompt box (a line starting with `❯` between two lines of `─`) holds nothing, and either `turn` is 0 or the last non-blank line above the box is `❯ /clear`. Empty one found: `hc(["send", "--if", "idle", address, task])`, `tab.select { id }`, `pane.focus { terminal }`. None, or the send failed: `tab.new { space, argv: ARGV, task }`. Not found: `exec("cmd", ["/c", "dir", "/b", "/ad", folder])` per root, then `space.new { folder, argv: ARGV, task }`. The app hands `task` to the agent as its first message.
 - Other `herdr` functions: `theme`, `props`, `checking`, `notify`. UI: `Scrollbar.vertical`, `.frames()` for the spinner.
 
 ## Watch out
@@ -79,7 +79,8 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 - For the block's top edge to be draggable its parent column must be resizable. In a layout whose work column is `"resizable": false`, wrap the terminals and this block in a column of their own.
 - Finding a folder uses `cmd /c dir` and backslashes: Windows only. On another system the icon works only for repositories that already have a space.
 - Spaces on other machines are skipped, and a space matches by name, so the space should be named after the repository folder.
-- The agent icon always opens a new tab, even when an agent is already running there.
+- `turn` counts per terminal and `/clear` does not reset it, so a cleared session is recognised from the screen. That rule is Claude Code's screen: another agent, or a changed prompt box, is only reused at `turn` 0 if its box matches, and otherwise gets a new tab.
+- An agent that is working, has a conversation, or has text typed at its prompt is never reused: the icon opens a new tab.
 - 50 pull requests per search; more are not shown. The label column is 138px, longer labels are cut.
 - `ship` is a label convention (waiting for a merge without review). Without such a label that rule never fires.
 - "Add reviewers" has no agent task, and neither have drafts: those rows' icons do nothing.
@@ -94,4 +95,5 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 - A pull request of yours with conflicts is red and reads `Resolve conflicts` in its tooltip.
 - A click on a row opens the pull request in the browser.
 - A click on the agent icon of a `Review needed` row selects the repository's space, opens a tab running `ARGV`, and the agent receives `When I say go, review #<number>` and waits.
+- With an idle agent in that space that never got a message, or was just cleared with `/clear`, the same click sends the task to that agent and opens no tab.
 - With `gh` logged out, the bar shows the error in red and `failed` next to the refresh button.
