@@ -10,7 +10,7 @@ A Run tab for Herdr: start the JetBrains run configurations of your project, the
 - **Compounds.** A configuration that starts several others starts them all, each as its own process.
 - **Output per process**, folded to its last line or unfolded to its newest lines. Scroll up in it to go back through the last 500 lines; `↓ Follow` returns to the end.
 - **Colour by meaning.** Errors red, warnings yellow, debug lines dim, success lines green, URLs blue. Click a URL to open it in the browser.
-- **Control per process and for all**: restart, stop, type a line into a running process, or open a terminal in its folder.
+- **Control per process and for all**: restart, restart only what failed, stop, type a line into a running process, or open a terminal in its folder.
 - **Favourites.** Star a configuration to keep it at the top of the list. The one you picked last is remembered per project.
 - **Processes outlive the tab's view.** Switch tabs or spaces and they keep running; come back and the output is there. Closing the Run tab stops them.
 

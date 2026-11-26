@@ -383,6 +383,7 @@ export default class RunConfigs extends View {
     const names = list.filter((process) => !process.foreign).map((process) => process.name);
     const running = list.filter((process) => this.live(process.name)).length;
     const idle = names.filter((name) => !this.live(name));
+    const failed = idle.filter((name) => this.state.get(name)?.exit);
     const busy = Boolean(this.job);
     return h_flex().h(BAR).flex_none().px(8).gap(6).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .child(h_flex().id("run-pick").flex_none().max_w(320).h(24).px(8).gap(6).items_center().rounded(5).cursor_pointer()
@@ -397,6 +398,7 @@ export default class RunConfigs extends View {
         .child(div().flex_none().text_color(t.dim).child(this.job.phase)))
       .child(div().flex_1())
       .child(this.button(t, "run-all", "▶ Run", "Start what is not running", (cx) => this.begin(idle, cx), !busy && Boolean(idle.length)))
+      .child(this.button(t, "restart-failed", "⟳ Restart failed", "Build and start what ended with an error", (cx) => this.begin(failed, cx), !busy && Boolean(failed.length)))
       .child(this.button(t, "restart-all", "⟳ Restart all", "Stop, build and start everything", (cx) => this.begin(names, cx), !busy && Boolean(names.length)))
       .child(this.button(t, "stop-all", "■ Stop all", "Stop every process", (cx) => this.stop([BUILD, ...list.map((process) => process.name)], cx), busy || Boolean(running)))
       .child(this.button(t, "reload", "↻", "Read the .run folder again", (cx) => this.reload(cx)))
