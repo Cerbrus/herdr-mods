@@ -48,18 +48,19 @@ For a pull request whose author's login starts with `dependabot`, the review tas
 - **Click the folded bar's pull request**, or **a row**: open it in the browser.
 - **Click the refresh button**: fetch now. It also fetches every five minutes; ages redraw every minute.
 - **Click a row's agent icon** (only when it has a task): go to the repository's space and send the task to an idle agent there with an empty session; without one, open a new tab there running the agent, with the task as its first message. The task is sent at once; its `When I say go, ` prefix makes the agent wait for a go. If no space is open for the repository, its folder is looked up and opened as a new space running the agent with that task.
-- **Hover**: rows and the bar get the `hover` background; the agent icon turns `accent` on `raised`. Tooltips: the counts explain each flag, a row gives its text, `repository#number` and each reviewer's first name with their verdict, the agent icon says `New agent tab: <task>`, the refresh button shows the error if there is one.
+- **Hover**: rows and the bar get the `hover` background; the agent icon turns `accent` on `raised`. Tooltips: the counts explain each flag, a row gives its text, `repository#number` (followed by `by <author's first name>` in the review column) and one line per reviewer (`Review requested from Ann`, `Approved by Ann`, `Changes requested by Ann`, `Commented by Ann`), the agent icon says `New agent tab: <task>`, the refresh button shows the error if there is one.
 
 ## Built from
 
 One mod, `pr-inbox`: `main.js`, `config.js`, `mod.json` (`{ "place": "none", "title": "Pull requests" }`). No shipped mods are used; the agent icon is Herdr's `icons/agent.svg`.
 
-`config.js` is the person's own file and exports four values:
+`config.js` is the person's own file and exports five values:
 
 - `OWNER`: a GitHub organisation or user, such as `"acme"`. Adds `org:acme` to the searches. Empty: every open pull request you wrote or are asked to review.
 - `REPOS`: a regex on repository names, such as `/^acme-/`, or `null` for all. What it matches is also cut from the label, so `acme-web#412` shows as `web#412`.
 - `ROOTS`: folders in which `<root>\<repository name>` is looked for when no space is open, such as `["C:\\src"]`.
 - `ARGV`: what the agent icon starts, `["claude"]` by default.
+- `NAMES`: the name shown for a person, by GitHub login (matched without regard to case), such as `{ "ann-acme": "Ann" }`. Without an entry a person shows as the first word of their GitHub profile name, or their login when the profile has none.
 
 The layout: a block between the terminals and the status bar, `{ "id": "prs", "type": "block", "content": { "mod": "pr-inbox" }, "size": { "px": 29 }, "min": 29 }`. `props`: `block`, the id of that block when it is not `prs`.
 

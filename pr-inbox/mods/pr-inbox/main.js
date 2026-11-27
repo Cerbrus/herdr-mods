@@ -4,6 +4,7 @@ import { exec, hc, theme, run, layout, props, checking, spaces, agents, panes, n
 import * as config from "./config.js";
 
 const OWNER = config.OWNER ?? "", REPOS = config.REPOS ?? null, ROOTS = config.ROOTS ?? [], ARGV = config.ARGV ?? ["claude"];
+const NAMES = Object.fromEntries(Object.entries(config.NAMES ?? {}).map(([login, name]) => [login.toLowerCase(), name]));
 const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8;
 const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000;
 const TASK_ICON = "icons/agent.svg";
@@ -14,7 +15,7 @@ const URGENCY = ["red", "yellow", "green", "draft", "waiting"];
 const FLAG_GLYPHS = { red: "●", yellow: "●", green: "●", draft: "✎", waiting: "○" };
 const FLAG_WORDS = { red: "need your action", yellow: "need attention", green: "ready or done by you", draft: "draft", waiting: "waiting on others" };
 const REVIEW_GLYPHS = { REQUESTED: "◷", APPROVED: "✓", CHANGES_REQUESTED: "✗", COMMENTED: "…" };
-const REVIEW_WORDS = { REQUESTED: "requested", APPROVED: "approved", CHANGES_REQUESTED: "changes requested", COMMENTED: "commented" };
+const REVIEW_WORDS = { REQUESTED: "Review requested from", APPROVED: "Approved by", CHANGES_REQUESTED: "Changes requested by", COMMENTED: "Commented by" };
 
 const PERSON = "login ... on User { name }";
 const QUERY = `query($mine: String!, $requested: String!, $reviewed: String!) {
@@ -26,7 +27,7 @@ const QUERY = `query($mine: String!, $requested: String!, $reviewed: String!) {
 fragment pr on PullRequest {
   url number title isDraft updatedAt mergeable reviewDecision
   repository { name }
-  author { login }
+  author { ${PERSON} }
   labels(first: 20) { nodes { name } }
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login name } ... on Bot { login } } } }
   latestReviews(first: 20) { nodes { state author { ${PERSON} } } }
@@ -36,7 +37,7 @@ fragment pr on PullRequest {
 const find = (node, id) => !node ? null : node.id === id ? node : (node.children ?? []).map((child) => find(child, id)).find(Boolean) ?? null;
 const human = (person) => !/copilot/i.test(person?.login ?? "copilot");
 const folderName = (path) => (path ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop().toLowerCase();
-const firstName = (person) => person.name?.split(" ")[0] || person.login;
+const firstName = (person) => NAMES[person.login.toLowerCase()] || person.name?.split(" ")[0] || person.login;
 
 function age(iso, now) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
@@ -86,6 +87,7 @@ function entry(node, kind, me) {
   const [flag, action, actionable] = kind === "mine" ? authoredAction(node, found) : reviewAction(me, found);
   return { kind, id: `${kind}-${node.repository.name}-${node.number}`, url: node.url, label: `${REPOS ? node.repository.name.replace(REPOS, "") : node.repository.name}#${node.number}`,
     repo: node.repository.name, number: node.number, title: node.title, updated: node.updatedAt, flag, action, reviewers: found.reviewers,
+    author: kind === "review" && node.author ? firstName(node.author) : null,
     task: actionable ? TASKS[TASKS[actionable] ? actionable : /^dependabot/.test(node.author?.login) ? "dependabot" : kind](node.number) : null };
 }
 
@@ -250,10 +252,10 @@ export default class PullRequests extends View {
   row(item, t, now) {
     const colors = this.colors(t);
     const reviewColors = { REQUESTED: t.dim, APPROVED: t.ansi2, CHANGES_REQUESTED: t.ansi1, COMMENTED: t.ansi3 };
-    const people = item.reviewers.map((person) => `${person.name} ${REVIEW_WORDS[person.state]}`).join(", ");
+    const people = item.reviewers.map((person) => `${REVIEW_WORDS[person.state]} ${person.name}`);
     return h_flex().id(`pr-${item.id}`).h(ROW).flex_none().px(10).gap(8).items_center().cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .tooltip([item.action, `${item.repo}#${item.number}`, people].filter(Boolean).join("\n"))
+      .tooltip([item.action, `${item.repo}#${item.number}${item.author ? ` by ${item.author}` : ""}`, ...people].join("\n"))
       .on_click((_e, cx) => cx.open_url(item.url))
       .child(div().id(`task-${item.id}`).flex_none().size(20).flex().items_center().justify_center().rounded(4)
         .text_color(item.task ? t.muted : t.border)

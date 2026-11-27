@@ -15,3 +15,8 @@ export const ROOTS = [];
 
 // What the agent icon in front of a row starts.
 export const ARGV = ["claude"];
+
+// Names shown for people, by GitHub login, where the first word of their
+// profile name is not what you call them.
+//   { "ann-acme": "Ann" }
+export const NAMES = {};

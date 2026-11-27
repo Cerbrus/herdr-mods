@@ -21,7 +21,7 @@ Folded, it is one line: the counts, and the pull request that needs you most.
   | Pencil | A draft of yours |
   | Open circle | Waiting on others |
 
-- **Reviewers at a glance.** A mark per reviewer at the end of the row: requested, approved, changes requested or commented. Hover for their names.
+- **Reviewers at a glance.** A mark per reviewer at the end of the row: requested, approved, changes requested or commented. Hover for their names, and for the author of a pull request you review.
 - **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `When I say go, review #409`, and likewise `handle feedback on #412` or `merge #388`. The agent waits for your go.
 - **A click on the row** opens the pull request in the browser.
 - It refreshes every five minutes; the arrow at the right refreshes now and shows how old the list is.
@@ -47,6 +47,7 @@ export const OWNER = "acme";
 export const REPOS = /^acme-/;
 export const ROOTS = ["C:\\DEV"];
 export const ARGV = ["claude"];
+export const NAMES = { "ann-acme": "Ann" };
 ```
 
 | Setting | What it does | Left empty |
@@ -55,6 +56,7 @@ export const ARGV = ["claude"];
 | `REPOS` | Which repositories count, by name. What matches is cut from the row: `acme-api#412` shows as `api#412` | All of them, with their full name |
 | `ROOTS` | Where the folder of a repository is looked for when its space is not open yet | The agent icon only works for repositories that already have a space |
 | `ARGV` | What the agent icon starts | `claude` |
+| `NAMES` | The name shown for a person, by GitHub login | The first word of their GitHub profile name, or their login |
 
 The file is yours: an update never overwrites it. Saving it applies at once.
 
