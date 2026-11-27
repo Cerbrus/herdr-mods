@@ -10,6 +10,7 @@ The Spaces list of the Herdr sidebar as a tree: put your spaces in folders, nest
 - **Fold a folder** with a click on its header. Go to a space inside a folded folder and the folder opens for as long as you are there, then folds again when you leave. Your folds only change when you click.
 - **Drag and drop.** Drag a space onto a folder header, or onto a space in that folder, to put it there. Drag it onto a loose space, or below the list, to take it out. Drag a folder header onto another: the top or bottom edge puts it before or after, the middle puts it inside.
 - **A menu on every folder** (right click): New space, New folder, Rename, Move to, Move up, Move down, Delete.
+- **Folders on the narrow rail.** With the sidebar folded the spaces are their coloured squares and the folders their icons, which still fold on a click. What is in a folder sits indented under it.
 - **New spaces land where you ask.** "New space" in a folder's menu opens the [Project Picker](../project-picker), and the space you pick goes into that folder.
 
 A space outside every folder is loose and shows above the folders. Inside a folder its spaces come first, then its subfolders. Everything else is Herdr's own list: the branch next to a space, worktrees under their repository, colours, the right-click menu of a space, other machines.

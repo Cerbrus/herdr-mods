@@ -1,6 +1,6 @@
 # Space Folders
 
-The Spaces list of the sidebar, with folders. Spaces you have not filed stay loose at the top; under them come the folders you made, each a header that folds, with its spaces and then its subfolders hanging from thin guide lines like a file tree. You file a space by dragging it onto a folder, and you make, rename, move and delete folders from a button in the header and a right-click menu. Everything else (avatars, git tail, worktrees, machines, the narrow rail) is Herdr's shipped `spaces` list.
+The Spaces list of the sidebar, with folders. Spaces you have not filed stay loose at the top; under them come the folders you made, each a header that folds, with its spaces and then its subfolders hanging from thin guide lines like a file tree. You file a space by dragging it onto a folder, and you make, rename, move and delete folders from a button in the header and a right-click menu. On the narrow rail the spaces are their avatars and the folders their icons. Everything else (avatars, git tail, worktrees, machines) is Herdr's shipped `spaces` list.
 
 ![Space Folders](preview.png)
 
@@ -17,11 +17,11 @@ Top to bottom, in the sidebar, on the theme's `chrome` background:
 
 The folder menu is a popup (210px wide, 12.8px text, 31px rows, 14px icons, 7px radius, 1px `border` rules): New space, New folder, a rule, Rename, Move to…, Move up, Move down, a rule, Delete. The "Move to…" list is a second popup, 240px wide, each target indented 14px per level. The name dialog is 420px wide: a 15px semibold title ("New folder" or "Rename folder") with "Esc" in 11px `dim`, a "Name" label in 11.5px, a 36px input with a 1px `accent` border and 9px radius, and Cancel and Save buttons (32px high, 8px radius, Save in the theme's `solid` colour).
 
-When the sidebar is narrower than 160px the list is the shipped rail: numbered cells, no folders, and no folder button. The spaces keep the order the folders gave them.
+When the sidebar is narrower than 160px the list is a rail of 34px wide cells, left-aligned, with 6px kept free on the right for the scrollbar, and without the folder button. It is the same tree in the same order: a space is its 18px avatar square (a worktree space the branch icon), with its number and name as tooltip and the space menu on a right click. A folder is the folder icon, which folds on a click, opens the folder menu on a right click and has the name and count as tooltip; folded it is dimmer, smaller and has the count next to it. Loose spaces and top folders sit at the left edge, and what is in a folder moves right per level: by 10px when no folder has a subfolder, 7px with two levels of folders and 4px with three, so the deepest avatar still fits. With 7px or more a 1px guide line runs down from under each folder's icon, past everything in it; with 4px there is no room for lines. Folds are shared with the wide list, as is the unfolding around the space being looked at.
 
 ## How it behaves
 
-Agent status: space rows do not show it, as in the shipped list. A folded folder shows a `●` before its count when a space in it or under it is `blocked`, or else `done`, in the theme's colour for that status. `working` and `idle` show nothing on a folder. In the rail each cell shows `●` for `blocked` and `done` and `·` otherwise, as shipped.
+Agent status: space rows do not show it, as in the shipped list. A folded folder shows a `●` before its count when a space in it or under it is `blocked`, or else `done`, in the theme's colour for that status. `working` and `idle` show nothing on a folder. In the rail a space that is `blocked` or `done` has an 8px dot in that colour on the top right corner of its avatar, and so has the icon of a folded folder for the spaces in it.
 
 - **Click a folder header**: folds or unfolds it. A folded folder hides its spaces and subfolders. Which folders are folded is remembered.
 - **Going to a space inside folded folders** (by any route) shows every folder around it open for as long as that space is the shown one. The folders stay in the folded set: going to another space folds them again. A click on a folder opened this way folds it at once, while you are still in it.

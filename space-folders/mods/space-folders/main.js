@@ -35,7 +35,11 @@ function place(s, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 const rowHeight = ({ tree }) => (tree ? 28 : 30);
-const RAIL_CELL = 32;
+const RAIL_CELL = 34;
+// What the rail's tree may spend on indenting: the cell less an avatar and its margins.
+const RAIL_INDENT = 14;
+// Room for the list's scrollbar on the rail, so the cells clear it.
+const RAIL_BAR = 6;
 // A space's name and its git tail never shrink below this, so a short one ("api")
 // stays readable instead of turning into an ellipsis next to a long branch.
 const SIDE_MIN = 48;
@@ -464,7 +468,6 @@ export default class Spaces extends View {
   // The folders around the space being looked at unfold when that changes.
   // `active`: where the active space's row lands among `items`, -1 when not drawn.
   foldered(rows, t, collapsed) {
-    if (collapsed) return { items: rows.map((r) => this.compact(r, t)), active: rows.findIndex((r) => r.w.active) };
     const items = [];
     let active = -1;
     const add = (r, nest) => {
@@ -490,6 +493,7 @@ export default class Spaces extends View {
       this.peeked = new Set();
       for (let id = shown.folder; id; id = parentOf(st, id)) if (this.foldersFolded.has(id)) this.peeked.add(id);
     }
+    if (collapsed) return this.rail(rows, st, t);
     for (const r of rows) if (!r.folder) add(r, null);
     // `trail`: for the folder and each folder around it, outermost first, whether it is the last one at its level.
     const draw = (f, trail) => {
@@ -532,10 +536,7 @@ export default class Spaces extends View {
           const pressed = this.pressedFolder;
           this.pressedFolder = null;
           this.over = null;
-          if (pressed === f.id && !this.peeked?.delete(f.id)) {
-            folded ? this.foldersFolded.delete(f.id) : this.foldersFolded.add(f.id);
-            localStorage.setItem(FOLDED_KEY, JSON.stringify([...this.foldersFolded]));
-          }
+          if (pressed === f.id) this.foldFolder(f.id, folded);
           cx.notify();
         })
         .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none())
@@ -566,6 +567,62 @@ export default class Spaces extends View {
         .child(div().h(2).flex_none().rounded(1).bg(t.accent))
         .child(div().pt(5).text_size(11).text_color(t.dim).child("Out of its folder"))));
     return { items, active };
+  }
+
+  foldFolder(id, folded) {
+    if (this.peeked?.delete(id)) return;
+    folded ? this.foldersFolded.delete(id) : this.foldersFolded.add(id);
+    localStorage.setItem(FOLDED_KEY, JSON.stringify([...this.foldersFolded]));
+  }
+
+  // The same tree on the rail: a folder is its icon, which folds on a click and
+  // counts its spaces while folded.
+  rail(rows, st, t) {
+    const items = [];
+    let active = -1;
+    const levels = Math.max(1, ...st.folders.map((f) => { let n = 0; for (let id = f.id; id; id = parentOf(st, id)) n++; return n; }));
+    const indent = Math.min(10, Math.floor(RAIL_INDENT / levels));
+    const add = (r, deep) => {
+      if (r.w.active) active = items.length;
+      items.push(this.compact(r, t, deep, indent));
+    };
+    for (const r of rows) if (!r.folder) add(r, 0);
+    const draw = (f, deep) => {
+      const under = new Set(subtree(st, f.id));
+      const within = rows.filter((r) => under.has(r.folder));
+      const folded = this.foldersFolded.has(f.id) && !this.peeked?.has(f.id);
+      const asks = within.find((r) => r.w.status === "blocked") ?? within.find((r) => r.w.status === "done");
+      items.push(this.railRow(h_flex().id(`folder-${f.id}`).h(24).gap(2)
+        .text_color(folded ? t.dim : t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .tooltip(`${f.name} \u00b7 ${within.length}`)
+        .on_mouse_down("right", () => openOverlay({ mod: "space-folders", kind: "popup", width: 210, height: 290, props: { mode: "menu", folder: f.id } }))
+        .on_click((_e, cx) => { this.foldFolder(f.id, folded); cx.notify(); })
+        .child(div().relative().flex_none().child(svg("mods/workspace-chrome/folder.svg").size(folded ? 12 : 14))
+          .when(folded && Boolean(asks), (el) => el.child(this.asking(t, asks?.status))))
+        .when(folded, (el) => el.child(div().flex_none().text_size(9.5).child(String(within.length)))), deep, indent, t));
+      if (folded) return;
+      for (const r of rows) if (r.folder === f.id) add(r, deep + 1);
+      for (const sub of childrenOf(st, f.id)) draw(sub, deep + 1);
+    };
+    for (const f of childrenOf(st, null)) draw(f, 0);
+    return { items, active };
+  }
+
+  // A rail cell, left-aligned and moved right per folder around it. Where the
+  // indent leaves room, a guide line runs down from each of those folders' icons.
+  railRow(el, deep, indent, t) {
+    return h_flex().flex_none().pl(2).child(el.relative().w(RAIL_CELL).pl(2 + deep * indent).rounded(6).items_center()
+      .children(indent < 7 ? [] : Array.from({ length: deep }, (_, level) => div().absolute().left(5 + level * indent).top(0).w(1).h_full().bg(t.dim).opacity(0.55))));
+  }
+
+  asking(t, status) {
+    return div().absolute().top(-3).right(-3).size(8).rounded(4).border(1.5).border_color(t.chrome).bg(tone(t, status));
+  }
+
+  mark(w, t) {
+    const color = (shared("space.colors") ?? {})[w.id] ?? "ansi6";
+    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
+    return h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name));
   }
 
   // The guide lines of a row `nest.trail.length` folders deep: a line passing
@@ -619,9 +676,6 @@ export default class Spaces extends View {
     const high = rowHeight({ tree });
     const deep = nest?.trail.length ?? 0;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
-    const colors = shared("space.colors") ?? {};
-    const color = colors[w.id] ?? "ansi6";
-    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
@@ -670,26 +724,24 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(nest) && !tree, el => el.pl(inset(deep)))
           .when(Boolean(tree), el => el.pl(22 + inset(deep)).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
-          .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))))
+          .when(!tree, el => el.child(this.mark(w, t)))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(w.name))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
       );
   }
 
-  compact({ w, i }, t) {
-    return railCell(h_flex()
+  compact({ w, i, tree }, t, deep = 0, indent = 0) {
+    return this.railRow(h_flex()
       .id(`space-${w.id}`)
-      .relative()
-      .w(RAIL_CELL)
       .h(26)
-      .rounded(6)
-      .justify_center()
-      .items_center()
       .when(w.active, (el) => el.bg(t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
+      .tooltip(`${i + 1} \u00b7 ${w.name}`)
       .on_click(() => run("space.select", { id: w.id }))
-      .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
+      .on_mouse_down("right", () => this.menu(w))
+      .child(div().relative().flex_none()
+        .child(tree ? svg("mods/workspace-chrome/branch.svg").size(13).mx(2.5).text_color(w.active ? t.foreground : t.dim) : this.mark(w, t))
+        .when(w.status === "blocked" || w.status === "done", (el) => el.child(this.asking(t, w.status)))), deep, indent, t);
   }
 
   render() {
@@ -718,7 +770,7 @@ export default class Spaces extends View {
     }
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
-        .when(collapsed, el => el.pl(0).pr(0).justify_center())
+        .when(collapsed, el => el.pl(0).pr(RAIL_BAR).justify_center())
         .when(!collapsed, el => el.child("Spaces"))
         .child(h_flex().flex_none()
           .when(!collapsed, el => el.child(div().id("folder-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
@@ -728,7 +780,7 @@ export default class Spaces extends View {
           .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
             .tooltip("Open a folder as a space")
             .on_click(() => run("mod.open", { name: "project-picker" })).child(svg("mods/workspace-chrome/plus.svg").size(14)))))
-      .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
+      .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).when(collapsed, el => el.pr(RAIL_BAR)).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         // A block above (another mod's) growing, or the window resizing, shrinks this list and can push the active space out.
         .on_size_change((_size, cx) => { if (this.activeAt >= 0) { this.scroll.scroll_to_item(this.activeAt); cx.notify(); } })
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.pressedFolder = null; cx.notify(); })

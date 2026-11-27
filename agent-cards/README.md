@@ -12,7 +12,9 @@ The Agents list of the Herdr sidebar, with every agent as a card: a robot of its
 - **Groups by urgency.** Needs you, Working and Idle, as in the shipped list.
 - **Sleeping agents.** An agent idle for more than 16 hours moves to a folded Inactive group at the bottom, where its robot lies in bed with Z's rising from its head. Pinned agents and the one you are looking at stay awake.
 
-Sorting, pinning, sub-agents and the narrow rail work as in Herdr's own Agents list.
+- **Robots on the narrow rail too.** With the sidebar folded each agent is its robot, smaller, with its status in the corner and its context bar under it.
+
+Sorting, pinning and sub-agents work as in Herdr's own Agents list.
 
 ## Install
 

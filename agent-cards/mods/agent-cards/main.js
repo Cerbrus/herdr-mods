@@ -89,6 +89,10 @@ const STYLE = styleName(config.STYLE);
 const AVATAR_URL = avatarUrl(STYLE, config.OPTIONS ?? "");
 const LOCAL_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const AVATAR = 44;
+const RAIL_AVATAR = 26;
+const RAIL_CELL = 32;
+// Room for the list's scrollbar on the rail, so the cells clear it.
+const RAIL_BAR = 6;
 const Z_PERIOD = 2700;
 const Z_COUNT = 3;
 const INACTIVE_AFTER = 16 * 3600000;
@@ -216,13 +220,14 @@ export default class Agents extends View {
     });
   }
 
-  avatar(a, t, cx, asleep = false) {
+  avatar(a, t, cx, asleep = false, size = AVATAR) {
     const key = avatarKey(a), file = avatarFile(key, asleep);
     if (!this.avatars.has(file)) {
       this.loadAvatar(key, asleep, cx);
-      return div().size(AVATAR).flex_none().bg(t.raised);
+      return div().size(size).flex_none().bg(t.raised);
     }
-    const picture = image(file).w(AVATAR).h(AVATAR).flex_none();
+    const picture = image(file).w(size).h(size).flex_none();
+    if (asleep && size !== AVATAR) return picture.opacity(0.5);
     if (asleep) {
       this.sleepers += 1;
       return div().relative().size(AVATAR).flex_none().child(picture.opacity(0.5)).children(this.zzz(key, this.eyes.get(file) ?? Z_COLOR));
@@ -458,20 +463,24 @@ export default class Agents extends View {
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
       if (collapsed) {
-        return h_flex()
+        const pct = this.context[a.address];
+        return h_flex().flex_none().justify_center().child(v_flex()
           .id(`ag-${a.address}`)
-          .h(26)
-          .mx(6)
-          .px(2)
+          .w(RAIL_CELL)
+          .h(40)
           .rounded(6)
-          .flex_none()
           .items_center()
-          .gap(4)
+          .justify_center()
+          .gap(3)
           .when(a.focused, (el) => el.bg(t.selected))
+          .cursor_pointer()
           .hover((s) => s.bg(t.hover))
+          .tooltip([a.space_name, more].filter(Boolean).join(" \u00b7 ") || label(a))
           .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1)))
-          .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
+          .child(div().relative().size(RAIL_AVATAR).flex_none()
+            .child(this.avatar(a, t, cx, dormant.has(a.address), RAIL_AVATAR))
+            .when(a.status !== "idle", (el) => el.child(h_flex().absolute().right(-3).bottom(-3).size(15).rounded(8).bg(t.chrome).items_center().justify_center().child(this.status(t, a, true)))))
+          .child(div().w(RAIL_AVATAR - 2).h(3).flex_none().when(pct != null, (el) => el.bg(t.border).child(div().h_full().w(`${pct}%`).bg(contextColor(pct))))));
       }
       const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
@@ -571,8 +580,22 @@ export default class Agents extends View {
           .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
           .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
     };
+    // On the rail a line parts the groups, and only Inactive folds.
+    const railGroup = (g, n) => {
+      const open = g.id !== "inactive" || !this.folded.has(g.id);
+      return [
+        ...(n ? [div().h(1).mx(12).my(4).flex_none().bg(t.border)] : []),
+        ...(g.id === "inactive" ? [h_flex().flex_none().justify_center().child(h_flex()
+          .id("rail-inactive").w(RAIL_CELL).h(22).rounded(6).items_center().justify_center()
+          .text_size(10.5).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .tooltip(`Inactive \u00b7 ${g.members.length}`)
+          .on_click((_e, cx) => { open ? this.folded.add(g.id) : this.folded.delete(g.id); cx.notify(); })
+          .child(open ? svg("mods/workspace-chrome/chevron-down.svg").size(11).flex_none() : `+${g.members.length}`))] : []),
+        ...(open ? g.members.map((a, i) => row(a, i)) : []),
+      ];
+    };
     const rows = collapsed
-      ? list.flatMap(withKids)
+      ? groups.flatMap(railGroup)
       : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
 
     return v_flex()
@@ -608,11 +631,12 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
+      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).when(collapsed, (el) => el.pr(RAIL_BAR)).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
         el.child(
           h_flex()
             .h(28)
+            .pr(RAIL_BAR)
             .items_center()
             .justify_center()
             .child(
