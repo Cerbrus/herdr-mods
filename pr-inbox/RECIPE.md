@@ -25,7 +25,7 @@ Your own pull requests:
 
 | When | Flag | Text | Agent task |
 |---|---|---|---|
-| GitHub reports conflicts | red | Resolve conflicts | `Handle feedback on #N` |
+| GitHub reports conflicts | red | Resolve conflicts | `Resolve the merge conflicts on #N` |
 | Review decision is changes requested, and a latest review says so | red | Address changes | `Handle feedback on #N` |
 | Review decision is approved | green | Merge it | `Merge #N` |
 | It is a draft | draft | Draft, mark ready | none |

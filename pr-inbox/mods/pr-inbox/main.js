@@ -10,6 +10,7 @@ const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_M
 const TASK_ICON = "icons/agent.svg";
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 const TASKS = { review: (number) => `When I say go, review #${number}`, mine: (number) => `When I say go, handle feedback on #${number}`, merge: (number) => `When I say go, merge #${number}`,
+  conflicts: (number) => `When I say go, resolve the merge conflicts on #${number}`,
   dependabot: (number) => `When I say go, review #${number}, and fix any issues. Work towards finalizing this PR so it can be merged.` };
 const URGENCY = ["red", "yellow", "green", "draft", "waiting"];
 const FLAG_GLYPHS = { red: "●", yellow: "●", green: "●", draft: "✎", waiting: "○" };
@@ -64,7 +65,7 @@ function facts(node) {
 
 function authoredAction(node, { requests, latest }) {
   const has = (state) => latest.some((review) => review.state === state);
-  if (node.mergeable === "CONFLICTING") return ["red", "Resolve conflicts", true];
+  if (node.mergeable === "CONFLICTING") return ["red", "Resolve conflicts", "conflicts"];
   if (node.reviewDecision === "CHANGES_REQUESTED" && has("CHANGES_REQUESTED")) return ["red", "Address changes", true];
   if (node.reviewDecision === "APPROVED") return ["green", "Merge it", "merge"];
   if (node.isDraft) return ["draft", "Draft, mark ready"];

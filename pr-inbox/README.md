@@ -22,7 +22,7 @@ Folded, it is one line: the counts, and the pull request that needs you most.
   | Open circle | Waiting on others |
 
 - **Reviewers at a glance.** A mark per reviewer at the end of the row: requested, approved, changes requested or commented. Hover for their names, and for the author of a pull request you review.
-- **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `When I say go, review #409`, and likewise `handle feedback on #412` or `merge #388`. The agent waits for your go.
+- **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `When I say go, review #409`, and likewise `handle feedback on #412`, `resolve the merge conflicts on #415` or `merge #388`. The agent waits for your go.
 - **A click on the row** opens the pull request in the browser.
 - It refreshes every five minutes, and again 30 seconds and 90 seconds after an agent finishes work in the space of a repository with a listed pull request, counting down `Refreshing in 30s` next to the arrow until then; the arrow at the right refreshes now and shows how old the list is.
 
