@@ -77,7 +77,7 @@ Saving the file applies it at once.
 Mods are trusted code that runs as you. These reach beyond Herdr:
 
 - **Agent Cards** fetches one avatar per agent from `api.dicebear.com`, sending a hash of the space and tab name.
-- **PR Inbox** asks GitHub for your pull requests through `gh`, every five minutes.
+- **PR Inbox** asks GitHub for your pull requests through `gh`, every five minutes and shortly after an agent finishes work in one of their repositories.
 - **Run Configurations** starts the programs your run configurations name, when you press Run.
 
 The rest only reads: `git`, and folder listings through `cmd`, `powershell` or `sh`.

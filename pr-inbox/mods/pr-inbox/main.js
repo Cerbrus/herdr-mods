@@ -6,7 +6,7 @@ import * as config from "./config.js";
 const OWNER = config.OWNER ?? "", REPOS = config.REPOS ?? null, ROOTS = config.ROOTS ?? [], ARGV = config.ARGV ?? ["claude"];
 const NAMES = Object.fromEntries(Object.entries(config.NAMES ?? {}).map(([login, name]) => [login.toLowerCase(), name]));
 const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8;
-const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000;
+const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_MS = [30 * 1000, 90 * 1000];
 const TASK_ICON = "icons/agent.svg";
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 const TASKS = { review: (number) => `When I say go, review #${number}`, mine: (number) => `When I say go, handle feedback on #${number}`, merge: (number) => `When I say go, merge #${number}`,
@@ -112,9 +112,35 @@ export default class PullRequests extends View {
     this.mine = [];
     this.review = [];
     this.loading = false;
+    this.statuses = new Map();
+    this.due = [];
     if (checking()) return;
     cx.timer.every(TICK_MS, (cx) => { if (Date.now() - (this.started ?? 0) >= REFRESH_MS) this.refresh(cx); else cx.notify(); });
+    cx.timer.every(WATCH_MS, (cx) => this.watch(cx));
     this.refresh(cx);
+  }
+
+  watch(cx) {
+    const now = Date.now(), all = agents();
+    const finished = all.filter((agent) => this.statuses.get(agent.address) === "working" && (agent.status === "done" || agent.status === "idle"));
+    this.statuses = new Map(all.map((agent) => [agent.address, agent.status]));
+    if (finished.length) {
+      const watched = this.watchedSpaces();
+      if (finished.some((agent) => watched.has(agent.space))) this.due = SETTLE_MS.map((ms) => now + ms);
+    }
+    if (!this.due.length) return;
+    if (now >= this.due[0] && !this.loading) {
+      this.due.shift();
+      this.refresh(cx);
+    }
+    cx.notify();
+  }
+
+  watchedSpaces() {
+    const repos = new Set([...this.mine, ...this.review].map((item) => item.repo));
+    const ids = new Set([...repos].map((repo) => this.spaceFor(repo)?.id).filter(Boolean));
+    if (REPOS) for (const space of spaces()) if (!space.machine && REPOS.test(space.name)) ids.add(space.id);
+    return ids;
   }
 
   refresh(cx) {
@@ -241,6 +267,8 @@ export default class PullRequests extends View {
           .child(div().flex_none().text_color(colors[top.flag]).child(top.label))
           .child(div().min_w(0).truncate().text_color(t.muted).child(top.action))))
       .child(div().flex_1())
+      .when(this.due[0] > Date.now() && !this.loading, (el) => el
+        .child(div().flex_none().text_color(t.dim).child(`Refreshing in ${Math.ceil((this.due[0] - Date.now()) / 1000)}s`)))
       .child(h_flex().id("prs-refresh").flex_none().h(20).px(6).gap(5).items_center().rounded(4).text_color(t.dim)
         .hover((s) => s.bg(t.raised).text_color(t.foreground))
         .tooltip(this.error ?? "Refresh now")
