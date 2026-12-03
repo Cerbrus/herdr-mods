@@ -10,8 +10,8 @@ A bar under the terminals with your open GitHub pull requests. Folded, it is one
 
 - A 1px line in the `border` colour.
 - **Bar**, 28px: `▸` (folded) or `▾`, `PRs` in semibold, then a count per flag that occurs, in this order: `●` in `ansi1`, `●` in `ansi3`, `●` in `ansi2`, `✎` in `muted`, `○` in `dim`, each followed by its number in `muted`. Folded, a `·` and the most urgent pull request follow: its label (`web#412`) in its flag colour and what to do (`Review needed`) in `muted`. On the right `Refreshing in 30s` in `dim`, counting down each second while a fetch after a finished agent is due (hidden while loading), then a refresh button: `⟳` and the age of the data (`3m`), a braille spinner while loading, `failed` after an error. Before the first answer the bar says `Loading`; with nothing open `No open pull requests`; an error shows its first line in `ansi1`.
-- Unfolded: another 1px line, then two columns of equal width with a 1px line between them, **TO REVIEW** on the left and **MINE** on the right. Each has a 24px heading (11px, semibold, `dim`, with the count in brackets) and scrolls on its own. An empty column says `Nothing here`.
-- **Row**, 24px: a 20px agent icon, the flag glyph, the label in a 138px column, the title in `muted` (truncated), one glyph per reviewer, and the time since the last update right-aligned in `dim` (`12m`, `5h`, `3d`).
+- Unfolded: another 1px line, then two columns, **TO REVIEW** on the left and **MINE** on the right, half each until the divider is dragged. The divider is 7px wide with a 1px `border`-coloured line in its middle (`accent` while dragged) and the `hover` background under the pointer. Each has a 24px heading (11px, semibold, `dim`, with the count in brackets) and scrolls on its own. An empty column says `Nothing here`.
+- **Row**, 24px: a 20px agent icon, the flag glyph, the label in a 138px column, in the TO REVIEW column the author's name in a 72px column in `dim` (truncated), the title in `muted` (truncated), one glyph per reviewer, and the time since the last update right-aligned in `dim` (`12m`, `5h`, `3d`).
   - Reviewer glyphs: `◷` requested (`dim`), `✓` approved (`ansi2`), `✗` changes requested (`ansi1`), `…` commented (`ansi3`).
   - The agent icon is `muted` when the row has a task and `border`-coloured when it has none.
 
@@ -44,6 +44,7 @@ Pull requests of others that request your review or that you reviewed:
 
 For a pull request whose author's login starts with `dependabot`, the review task is `Review #N, and fix any issues. Work towards finalizing this PR so it can be merged.` Every task is sent with `When I say go, ` in front and its first letter in lower case (`When I say go, review #N`), so the agent waits for the person. Reviews and requests by logins containing `copilot`, and team review requests, are left out everywhere.
 
+- **Drag the divider** between the columns: set the left column's share of the width, between 20% and 80%. It is kept across restarts. **Double-click it**: back to half each.
 - **Click the bar**: fold or unfold. Unfolding returns to the height it had; the first time the height fits the longer list, up to 8 rows. Drag the block's top edge to resize it.
 - **Click the folded bar's pull request**, or **a row**: open it in the browser.
 - **Click the refresh button**: fetch now. It also fetches every five minutes; ages redraw every minute.
@@ -67,6 +68,7 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 
 - Data: one `exec("gh", ["api", "graphql", ...], { timeout: 60000 })` with three searches of 50 results each: `is:pr is:open author:@me`, `review-requested:@me` and `reviewed-by:@me`. Per pull request it asks for `url number title isDraft updatedAt mergeable reviewDecision`, the repository name, author, labels, review requests, latest reviews and the last 100 reviews. The rules are the functions `authoredAction` and `reviewAction`.
 - Timer: `cx.timer.every(60000)`, which refreshes when the last fetch started five minutes ago or more. A second `cx.timer.every(1000)` compares each agent's status in `agents()` (by `address`) with the one it saw last time; a watched finish sets two due times, now + 30 s and now + 90 s, and the timer fetches when the first is due and no fetch is running, and calls `cx.notify()` each second while a due time is left so the countdown redraws.
+- Divider: its `on_mouse_down("left")` starts a drag (`click_count` 2 resets it); the element holding both columns follows the pointer with `on_window_mouse_move`, as `local_position.x / bounds.width`, and ends the drag with `on_window_mouse_up("left")`. The left column gets that share as a percentage width (`w("40%")`), the right one `flex_1()`. The share is `localStorage` key `split`.
 - Folding: `layout()` to read the block's `size.px` (folded means 29 or less), `run("layout.resize", { id, px })` to set it. The open height is `localStorage` key `height`; the first open is `1 + 28 + 1 + 24 + rows * 24 + 8`.
 - Opening a link: `cx.open_url(url)`.
 - Starting a task: find a local space named as the repository, or one with a pane whose folder has that name (`spaces()`, `panes()`). Found: `space.select { id }`, then look for an empty agent: `agents()` of that space with status `idle`, the focused one first; `hc(["ls", "--all", "--json"])` for each terminal's `turn`; `hc(["read", address])` for its screen. An agent is empty when its prompt box (a line starting with `❯` between two lines of `─`) holds nothing, and either `turn` is 0 or the last non-blank line above the box is `❯ /clear`. Empty one found: `hc(["send", "--if", "idle", address, task])`, `tab.select { id }`, `pane.focus { terminal }`. None, or the send failed: `tab.new { space, argv: ARGV, task }`. Not found: `exec("cmd", ["/c", "dir", "/b", "/ad", folder])` per root, then `space.new { folder, argv: ARGV, task }`. The app hands `task` to the agent as its first message.
@@ -83,7 +85,7 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 - Spaces on other machines are skipped, and a space matches by name, so the space should be named after the repository folder.
 - `turn` counts per terminal and `/clear` does not reset it, so a cleared session is recognised from the screen. That rule is Claude Code's screen: another agent, or a changed prompt box, is only reused at `turn` 0 if its box matches, and otherwise gets a new tab.
 - An agent that is working, has a conversation, or has text typed at its prompt is never reused: the icon opens a new tab.
-- 50 pull requests per search; more are not shown. The label column is 138px, longer labels are cut.
+- 50 pull requests per search; more are not shown. The label column is 138px and the author column 72px, longer text is cut.
 - `ship` is a label convention (waiting for a merge without review). Without such a label that rule never fires.
 - "Add reviewers" has no agent task, and neither have drafts: those rows' icons do nothing.
 - Start nothing while `checking()` is true, or `herdr-app check` calls `gh`.

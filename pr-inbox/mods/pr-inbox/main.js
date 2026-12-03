@@ -5,7 +5,7 @@ import * as config from "./config.js";
 
 const OWNER = config.OWNER ?? "", REPOS = config.REPOS ?? null, ROOTS = config.ROOTS ?? [], ARGV = config.ARGV ?? ["claude"];
 const NAMES = Object.fromEntries(Object.entries(config.NAMES ?? {}).map(([login, name]) => [login.toLowerCase(), name]));
-const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8;
+const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8, AUTHOR = 72, SPLIT = [0.2, 0.8];
 const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_MS = [30 * 1000, 90 * 1000];
 const TASK_ICON = "icons/agent.svg";
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
@@ -115,6 +115,7 @@ export default class PullRequests extends View {
     this.loading = false;
     this.statuses = new Map();
     this.due = [];
+    this.split = Number(localStorage.getItem("split")) || 0.5;
     if (checking()) return;
     cx.timer.every(TICK_MS, (cx) => { if (Date.now() - (this.started ?? 0) >= REFRESH_MS) this.refresh(cx); else cx.notify(); });
     cx.timer.every(WATCH_MS, (cx) => this.watch(cx));
@@ -293,14 +294,41 @@ export default class PullRequests extends View {
         .child(svg(TASK_ICON).size(13)))
       .child(div().flex_none().w(12).text_color(colors[item.flag]).child(FLAG_GLYPHS[item.flag]))
       .child(div().flex_none().w(138).truncate().text_color(t.foreground).child(item.label))
+      .when(item.kind === "review", (el) => el.child(div().flex_none().w(AUTHOR).truncate().text_color(t.dim).child(item.author ?? "")))
       .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(item.title))
       .child(h_flex().flex_none().gap(3).children(item.reviewers.map((person) => div().text_color(reviewColors[person.state]).child(REVIEW_GLYPHS[person.state]))))
       .child(div().flex_none().w(28).flex().justify_end().text_color(t.dim).child(age(item.updated, now)));
   }
 
-  column(key, title, items, t, now) {
+  resize(e, cx) {
+    if (!this.dragging || !e.bounds?.width) return;
+    const split = Math.min(SPLIT[1], Math.max(SPLIT[0], e.local_position.x / e.bounds.width));
+    if (split === this.split) return;
+    this.split = split;
+    cx.notify();
+  }
+
+  endResize(cx) {
+    if (!this.dragging) return;
+    this.dragging = false;
+    localStorage.setItem("split", String(this.split));
+    cx.notify();
+  }
+
+  divider(t) {
+    return div().id("prs-split").w(7).h_full().flex_none().flex().justify_center().cursor_col_resize()
+      .on_mouse_down("left", (e, cx) => {
+        cx.stop_propagation();
+        if (e.click_count > 1) { this.split = 0.5; localStorage.removeItem("split"); } else this.dragging = true;
+        cx.notify();
+      })
+      .child(div().w(1).h_full().bg(this.dragging ? t.accent : t.border))
+      .hover((s) => s.bg(t.hover));
+  }
+
+  column(key, title, items, t, now, width) {
     const empty = this.loaded ? "Nothing here" : "";
-    return v_flex().flex_1().h_full().min_w(0).min_h(0)
+    return v_flex().when(Boolean(width), (el) => el.w(width).flex_none()).when(!width, (el) => el.flex_1()).h_full().min_w(0).min_h(0)
       .child(h_flex().h(ROW).flex_none().px(10).gap(6).items_center().text_size(11)
         .child(div().font_semibold().text_color(t.dim).child(title))
         .child(div().text_color(t.dim).child(`(${items.length})`)))
@@ -318,9 +346,11 @@ export default class PullRequests extends View {
       .child(this.bar(t, collapsed))
       .when(!collapsed, (el) => el
         .child(div().h(SEAM).flex_none().bg(t.border))
-        .child(div().flex().flex_1().min_h(0)
-          .child(this.column("review", "TO REVIEW", this.review, t, now))
-          .child(div().w(1).h_full().flex_none().bg(t.border))
+        .child(div().id("prs-columns").flex().flex_1().min_h(0)
+          .on_window_mouse_move((e, cx) => this.resize(e, cx))
+          .on_window_mouse_up("left", (_e, cx) => this.endResize(cx))
+          .child(this.column("review", "TO REVIEW", this.review, t, now, `${this.split * 100}%`))
+          .child(this.divider(t))
           .child(this.column("mine", "MINE", this.mine, t, now))));
   }
 }
