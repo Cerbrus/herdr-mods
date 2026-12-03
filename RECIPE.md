@@ -11,7 +11,7 @@ One person's Herdr setup, shared as inspiration: seven mods and a layout, one fo
 | `space-folders` | The Spaces list as a tree of folders | `project-picker` |
 | `project-picker` | A picker that opens a project as a space with an agent running | |
 | `shortcuts` | A side panel page with every keyboard shortcut | `timed-tabs` |
-| `run-configurations` | A Run tab for JetBrains run configurations. Windows only | `timed-tabs` |
+| `run-configurations` | JetBrains run configurations, from a sidebar of spaces or a Run tab. Windows only | `timed-tabs` |
 | `pr-inbox` | A bar with your open pull requests | GitHub CLI |
 | `borderless` | The layout that has a place for all of the above | |
 

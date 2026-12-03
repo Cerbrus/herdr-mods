@@ -2,7 +2,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, agents, run, hc, openOverlay, theme, window, shared, setShared, nextCommand, layout, settings, appHome, readTextFile } from "herdr";
 
-const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
+const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/, RUNNER = "runner";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -68,9 +68,28 @@ async function closeChecked(id) {
   openOverlay({ mod: "confirm", kind: "dialog", width: 420, height: 170, props: { title: "Close this tab?", detail: "Its agent has a conversation that was not cleared.", command: { name: "tab.close", args: { id } } } });
 }
 
+function holder(node) {
+  if (node?.children?.some(child => child.id === RUNNER)) return node;
+  for (const child of node?.children ?? []) {
+    const found = holder(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+function showTerminals(stack = holder(layout())) {
+  if (stack?.active === RUNNER) run("layout.select", { stack: stack.id, child: stack.children.find(c => c.id !== RUNNER).id });
+}
+
 function showRunConfigs() {
   const space = spaces().find(s => s.active);
   if (!space) return;
+  const stack = holder(layout());
+  if (stack) {
+    if (stack.active === RUNNER && shared("run-configs.view")?.space === space.id) return showTerminals(stack);
+    setShared("run-configs.view", { space: space.id, folder: space.folder });
+    return run("layout.select", { stack: stack.id, child: RUNNER });
+  }
   const tab = space.tabs.find(t => runs(t.id) || (t.named && t.name === "Run"));
   if (tab) run("tab.select", { id: tab.id });
   else run("tab.new", { name: "Run", space: space.id, mod: "run-configurations", props: { folder: panes().find(p => p.focused)?.cwd ?? space.folder, space: space.id } });
@@ -164,6 +183,7 @@ export default class Tabs extends View {
     const active = shown.findIndex(tab => tab.active);
     const selected = shown[active]?.id;
     if (selected !== this.selected || active !== this.selectedIndex) {
+      if (selected !== this.selected && this.selected !== undefined) showTerminals();
       this.selected = selected;
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
@@ -197,7 +217,7 @@ export default class Tabs extends View {
           const from = this.pressed; this.pressed = null; this.over = null; cx.notify();
           const to = from === null || from === i ? from : landing(from, slot(e, i));
           if (to !== from) run("tab.move", { id: shown[from].id, index: space.tabs.findIndex(x => x.id === shown[to].id) + 1 });
-          else if (from === null || from === i) run("tab.select", { id: c.id });
+          else if (from === null || from === i) { run("tab.select", { id: c.id }); showTerminals(); }
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))

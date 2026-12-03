@@ -1,6 +1,6 @@
 # Run Configurations
 
-A Run tab for Herdr: start the JetBrains run configurations of your project, the API, the web app, the worker, and follow the output of each next to your agents. No IDE needed.
+Start the JetBrains run configurations of your projects, the API, the web app, the worker, and follow the output of each next to your agents. No IDE needed. In the [Borderless Layout](../borderless) a sidebar on the right lists your spaces; elsewhere it is a Run tab.
 
 ![Run Configurations](preview.png)
 
@@ -12,9 +12,12 @@ A Run tab for Herdr: start the JetBrains run configurations of your project, the
 - **Colour by meaning.** Errors red, warnings yellow, debug lines dim, success lines green, URLs blue. Click a URL to open it in the browser.
 - **Control per process and for all**: restart, restart only what failed, stop, type a line into a running process, or open a terminal in its folder.
 - **Favourites.** Star a configuration to keep it at the top of the list. The one you picked last is remembered per project.
-- **Processes outlive the tab's view.** Switch tabs or spaces and they keep running; come back and the output is there. Closing the Run tab stops them.
+- **Processes outlive the view.** Switch tabs or spaces and they keep running; come back and the output is there. Closing the Run tab stops them. In the sidebar there is no tab to close: they run until you stop them, also when you close their space or Herdr.
 
-It comes with a second mod, `run-menu`: Herdr's `+` menu with one more row, "Start a run config…".
+It comes with two more mods:
+
+- `run-sidebar`: a narrow list on the right of the Borderless Layout with every space whose folder has a `.run` folder. A dot says whether something runs there (green, with a count) or ended with an error (red). Click a space and its run configurations take the place of the terminals; click it again, press `✕`, or choose a tab or space, and the terminals are back. A space where you picked a config before has a `▶` that starts it without leaving the terminals (the first time after Herdr starts, the run view opens). `»` folds the sidebar to a rail of space avatars; the green `▶` on top of the rail opens it again.
+- `run-menu`: Herdr's `+` menu with one more row, "Start a run config…".
 
 ![The + menu with Start a run config](run-menu.png)
 
@@ -47,18 +50,18 @@ It needs [Timed Tabs](../timed-tabs): that tab bar opens the menu, handles the k
 
 | Key | Does |
 |---|---|
-| `ctrl-shift-r` | Shows the Run tab of this space, and opens one when there is none. It starts nothing |
+| `ctrl-shift-r` | Shows the run configurations of this space, and the terminals again when they already show. Outside the Borderless Layout: shows the Run tab of this space, and opens one when there is none. It starts nothing |
 | `ctrl-shift-w` | Closes the tab. A Run tab stops its processes first |
 
 `ctrl-shift-w` is bound for the Borderless Layout only (`layout:borderless` in `keys.json`). In another layout that shows Timed Tabs, add it to that layout's section.
 
 ## Using it
 
-1. Press `ctrl-shift-r`, or pick "Start a run config…" from the `+` in the tab bar.
+1. Click the space in the sidebar on the right, press `ctrl-shift-r`, or pick "Start a run config…" from the `+` in the tab bar.
 2. Pick a configuration from the list. The star keeps it at the top.
 3. Press **Run**. Click a process to unfold its output.
 
-The tab looks for a `.run` folder in the folder of the pane you were in, then in each folder above it.
+It looks for a `.run` folder in the space's folder (a Run tab: the folder of the pane you were in), then in each folder above it.
 
 Closing the Run tab with its close button, a middle click or `ctrl-shift-w` says it is stopping and closes once every process has ended. Close it again and it does not wait. Closed any other way, or when Herdr quits, the processes are killed at once.
 

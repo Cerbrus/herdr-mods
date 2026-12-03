@@ -27,6 +27,7 @@ Herdr's main layout with everything flush: square panes and panels that sit agai
   | Side panel, Git page | [Git Graph](https://github.com/rabeeh-ta/herdr-git-graph), from another repository | Left out |
   | Side panel, Keys page | [Shortcuts](../shortcuts) | Left out |
   | Bar under the terminals | [PR Inbox](../pr-inbox) | Left out |
+  | Sidebar on the right, and the run view in place of the terminals | [Run Configurations](../run-configurations) | Left out |
 
 The picture at the top shows the layout with all of them but Git Graph.
 

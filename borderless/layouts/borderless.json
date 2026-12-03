@@ -95,33 +95,50 @@
               "type": "row",
               "children": [
                 {
-                  "id": "main",
-                  "type": "block",
-                  "content": {
-                    "tab": "active",
-                    "pane": {
-                      "header": {
-                        "content": {
-                          "mod": "pane"
-                        },
-                        "reveal": "always",
-                        "height": 30,
-                        "position": "top"
-                      },
-                      "background": "background",
-                      "border": {
-                        "width": 1,
-                        "color": "background"
-                      },
-                      "focus": {
-                        "width": 1,
-                        "color": "accent"
-                      },
-                      "radius": 0,
-                      "gap": 1,
-                      "lone": false
+                  "id": "center",
+                  "type": "stack",
+                  "children": [
+                    {
+                      "id": "main",
+                      "type": "block",
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "header": {
+                            "content": {
+                              "mod": "pane"
+                            },
+                            "reveal": "always",
+                            "height": 30,
+                            "position": "top"
+                          },
+                          "background": "background",
+                          "border": {
+                            "width": 1,
+                            "color": "background"
+                          },
+                          "focus": {
+                            "width": 1,
+                            "color": "accent"
+                          },
+                          "radius": 0,
+                          "gap": 1,
+                          "lone": false
+                        }
+                      }
+                    },
+                    {
+                      "id": "runner",
+                      "type": "block",
+                      "content": {
+                        "mod": "run-configurations",
+                        "props": {
+                          "view": "runner"
+                        }
+                      }
                     }
-                  }
+                  ],
+                  "active": "main"
                 },
                 {
                   "id": "panel",
@@ -169,6 +186,19 @@
                   "min": 280,
                   "max": 900,
                   "hidden": true
+                },
+                {
+                  "id": "runs",
+                  "type": "block",
+                  "content": {
+                    "mod": "run-sidebar"
+                  },
+                  "size": {
+                    "px": 176
+                  },
+                  "min": 40,
+                  "max": 320,
+                  "background": "chrome"
                 }
               ],
               "padding": 0,

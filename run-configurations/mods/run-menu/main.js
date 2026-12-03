@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, spaces, panes, knownAgents, run, openOverlay, closeOverlay, props, window, keys, shared, setShared } from "herdr";
+import { theme, spaces, panes, knownAgents, run, openOverlay, closeOverlay, props, window, keys, shared, setShared, layout } from "herdr";
 
 // The last agents each machine reported, shown at once while knownAgents() checks again.
 const KNOWN = "new-menu.agents";
@@ -20,6 +20,22 @@ function shortcut(name) {
     const label = key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1).toLowerCase();
     return [...Object.keys(names).filter(m => held.has(m)).map(m => names[m]), label].join(mac ? "" : "+");
   }).join(" ");
+}
+
+function holder(node) {
+  if (node?.children?.some(child => child.id === "runner")) return node;
+  for (const child of node?.children ?? []) {
+    const found = holder(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+function startRunConfig(space) {
+  const stack = holder(layout());
+  if (!stack) return run("tab.new", { name: "Run", space: space?.id, mod: "run-configurations", props: { folder: panes().find(p => p.focused)?.cwd ?? space?.folder, space: space?.id } });
+  setShared("run-configs.view", { space: space.id, folder: space.folder });
+  run("layout.select", { stack: stack.id, child: "runner" });
 }
 
 export default class NewMenu extends View {
@@ -60,7 +76,7 @@ export default class NewMenu extends View {
         run("tab.new", { name: agent.name, space: space?.id, argv: agent.run });
       })
       .child(this.row("terminal", svg("icons/shell.svg").size(14), "Terminal", () => run("tab.new", { space: space?.id }), shortcut("tab.new")))
-      .child(this.row("run-config", div().w(14).child("▶"), "Start a run config…", () => run("tab.new", { name: "Run", space: space?.id, mod: "run-configurations", props: { folder: panes().find(p => p.focused)?.cwd ?? space?.folder, space: space?.id } }), shortcut("timed-tabs.run"), Boolean(space)))
+      .child(this.row("run-config", div().w(14).child("▶"), "Start a run config…", () => startRunConfig(space), shortcut("timed-tabs.run"), Boolean(space)))
       .child(div().px(9).pt(8).pb(4).text_size(11).text_color(t.dim).child("Start an agent"))
       .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar()
         .children(choices.map((a, i) => this.row(a.key, a.tint ? svg(a.icon).size(14).text_color(t.foreground) : image(a.icon).size(14), a.name,

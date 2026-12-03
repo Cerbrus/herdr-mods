@@ -13,7 +13,7 @@ Mods and a layout for the [Herdr](https://herdr.dev) desktop app. This is how on
 | [**Space Folders**](space-folders) | The Spaces list as a tree: spaces in folders that nest and fold. | Project Picker |
 | [**Project Picker**](project-picker) | Press a key, type a few letters, Enter: a project opens as a space with your agent running. | |
 | [**Shortcuts**](shortcuts) | A panel with every keyboard shortcut of your Herdr, in plain words, with a filter. | Timed Tabs |
-| [**Run Configurations**](run-configurations) | A Run tab that starts your JetBrains run configurations and follows the output of each process. Windows only. | Timed Tabs |
+| [**Run Configurations**](run-configurations) | Start your JetBrains run configurations and follow the output of each process, from a sidebar of your spaces or a Run tab. Windows only. | Timed Tabs |
 | [**PR Inbox**](pr-inbox) | Your open pull requests under the terminals, flagged by whose turn it is, with an agent one click away. | GitHub CLI |
 | [**Borderless Layout**](borderless) | Herdr's main layout with everything flush, and a place for each mod above. | |
 

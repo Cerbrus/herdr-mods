@@ -16,6 +16,7 @@ Herdr's tab bar, with a timer on every tab whose agent is working.
   - A Keys button opens the [Shortcuts](../shortcuts) panel.
   - A Git button opens [Git Graph](https://github.com/rabeeh-ta/herdr-git-graph), a mod from another repository, when your layout has it in the side panel.
   - Closing a Run tab waits for its processes to stop.
+  - In a layout with the run view in place of the terminals (the [Borderless Layout](../borderless)), `Ctrl+Shift+R` shows and hides it, and choosing a tab or a space shows the terminals again.
 
 The rest is Herdr's tab bar: click to select, double click to rename, right click for the menu, scroll to move through tabs, and the Files and Changes buttons.
 
