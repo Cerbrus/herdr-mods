@@ -8,6 +8,7 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking, props } from "herdr";
 import { state, seeded, seed, folderOf, assign, placeFolder, childrenOf, parentOf, subtree, walk, fits, claimIncoming } from "./folders.js";
 import { FolderEdit } from "./folder-edit.js";
+import * as config from "./config.js";
 
 const GUIDE_X = 13;
 const INDENT = 16;
@@ -77,8 +78,11 @@ const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b
 // Newer pictographs such as 🖥 may be drawn as emoji without VS16. A trailing
 // selector, modifier or joiner can signal that we matched only part of a glyph.
 const EMOJI = /^(?:[#*0-9]\uFE0F?\u20E3|\p{Regional_Indicator}{2}|(?:\p{Emoji_Presentation}|(?=[\u{1F000}-\u{1FFFF}])\p{Extended_Pictographic}|\p{Extended_Pictographic}(?=\uFE0F)|\p{Emoji_Modifier_Base}(?=\p{Emoji_Modifier}))\uFE0F?[\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*)(?![\p{Grapheme_Extend}\p{Emoji_Modifier}\u200D])/u;
+const PREFIXES = (config.AVATAR_PREFIXES ?? []).map((prefix) => prefix.toLowerCase());
 function spaceAvatar(name) {
-  return EMOJI.exec(name)?.[0] ?? ([...name][0]?.toUpperCase() ?? "?");
+  const prefix = PREFIXES.find((candidate) => name.length > candidate.length && name.toLowerCase().startsWith(candidate));
+  const rest = prefix ? name.slice(prefix.length) : name;
+  return EMOJI.exec(rest)?.[0] ?? ([...rest][0]?.toUpperCase() ?? "?");
 }
 
 // A space speaks up only when something in it needs you.
@@ -760,6 +764,8 @@ export default class Spaces extends View {
       changed = true;
     }
     if (changed) setShared("space.colors", kept);
+    const marks = Object.fromEntries(sp.map((p) => [p.id, spaceAvatar(p.name)]));
+    if (JSON.stringify(marks) !== JSON.stringify(shared("space.marks") ?? {})) setShared("space.marks", marks);
     const list = this.grouped(t, collapsed);
     // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     const active = sp.find(p => p.active)?.id;

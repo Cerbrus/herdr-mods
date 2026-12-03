@@ -54,8 +54,8 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
   - `{ mode: "menu", folder }`: popup, 210 x 290 at most.
   - `{ mode: "move", folder }`: popup, 240 x 320 at most.
   - `{ mode: "name", folder }` renames; `{ mode: "name", parent? }` names a new folder: dialog, 420 x 200.
-- `config.js`: `export const SEED = []`, a list of `{ name, takes: (space) => boolean }`. It is the person's own file. When adding or updating the mod, keep an existing `config.js`.
-- Shared state: `spaces.folders` (read by `project-picker` for the folder's name), `spaces.folders.incoming` (`{ folder, path, at }`, written by `project-picker`; the first loose local space whose `folder` equals `path` goes into `folder`, and the note is dropped then or after 20 seconds), `space.colors` (as shipped).
+- `config.js`: `export const SEED = []`, a list of `{ name, takes: (space) => boolean }`, and `export const AVATAR_PREFIXES = []`, name prefixes the avatar skips (matched without regard to case, not when the name is only the prefix; read as `config.AVATAR_PREFIXES ?? []`). It is the person's own file. When adding or updating the mod, keep an existing `config.js`.
+- Shared state: `spaces.folders` (read by `project-picker` for the folder's name), `spaces.folders.incoming` (`{ folder, path, at }`, written by `project-picker`; the first loose local space whose `folder` equals `path` goes into `folder`, and the note is dropped then or after 20 seconds), `space.colors` (as shipped), `space.marks` (`{ <space id>: avatar text }`, written whenever it changes, read by `run-sidebar`).
 - `localStorage`: `spaces.folders.folded` (ids of folded folders), next to the shipped `machines.folded` and `machines.reconnecting`.
 - `herdr`: `spaces`, `machines`, `panes`, `layout`, `window`, `theme`, `props`, `checking`, `shared`, `setShared`, `run`, `openOverlay`, `closeOverlay`, `exec`, `hc`, `watchFolder`.
 - Commands: `space.move`, `space.select`, `mod.open { name: "project-picker" }`, and the shipped `space.new { machine }` and `app.settings` on machine headers.

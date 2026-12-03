@@ -51,6 +51,12 @@ export const SEED = [
 
 `SEED` is used once, as long as no folder exists yet. After that the list is yours.
 
+When many spaces share a name prefix, their avatars all show the same letter. Name the prefixes to skip, and `acme-web` shows W:
+
+```js
+export const AVATAR_PREFIXES = ["acme-", "contoso-"];
+```
+
 ## Good to know
 
 - Folders are for the spaces of this computer. Spaces on other machines keep Herdr's own grouping.

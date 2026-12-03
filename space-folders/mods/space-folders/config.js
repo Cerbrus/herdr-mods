@@ -5,3 +5,8 @@
 //   { name: "Work", takes: (space) => /^acme-/i.test(space.name ?? "") },
 //   { name: "Personal", takes: (space) => /[\\/]personal[\\/]/i.test(space.folder ?? "") },
 export const SEED = [];
+
+// Name prefixes the avatar letter skips, so "acme-web" shows W. Matched without
+// regard to case; a name that is only the prefix keeps its own first letter.
+//   export const AVATAR_PREFIXES = ["acme-", "contoso-"];
+export const AVATAR_PREFIXES = [];
