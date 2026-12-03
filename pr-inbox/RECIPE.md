@@ -29,7 +29,7 @@ Your own pull requests:
 | Review decision is changes requested, and a latest review says so | red | Address changes | `Handle feedback on #N` |
 | Review decision is approved | green | Merge it | `Merge #N` |
 | It is a draft | draft | Draft, mark ready | none |
-| It has the label `ship` | waiting | Ship, awaiting merge | none |
+| It has the label `ship` | green | Ship, merge it | `Merge #N` |
 | No reviewer requested and no review yet | yellow | Add reviewers | none |
 | A latest review is a comment | yellow | Address comments | `Handle feedback on #N` |
 | Otherwise | waiting | Waiting on review | none |
@@ -86,7 +86,7 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 - `turn` counts per terminal and `/clear` does not reset it, so a cleared session is recognised from the screen. That rule is Claude Code's screen: another agent, or a changed prompt box, is only reused at `turn` 0 if its box matches, and otherwise gets a new tab.
 - An agent that is working, has a conversation, or has text typed at its prompt is never reused: the icon opens a new tab.
 - 50 pull requests per search; more are not shown. The label column is 138px and the author column 72px, longer text is cut.
-- `ship` is a label convention (waiting for a merge without review). Without such a label that rule never fires.
+- `ship` is a label convention (trivial, merged without waiting for a review). Without such a label that rule never fires.
 - "Add reviewers" has no agent task, and neither have drafts: those rows' icons do nothing.
 - Start nothing while `checking()` is true, or `herdr-app check` calls `gh`.
 

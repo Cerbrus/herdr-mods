@@ -69,7 +69,7 @@ function authoredAction(node, { requests, latest }) {
   if (node.reviewDecision === "CHANGES_REQUESTED" && has("CHANGES_REQUESTED")) return ["red", "Address changes", true];
   if (node.reviewDecision === "APPROVED") return ["green", "Merge it", "merge"];
   if (node.isDraft) return ["draft", "Draft, mark ready"];
-  if (node.labels.nodes.some((label) => label.name === "ship")) return ["waiting", "Ship, awaiting merge"];
+  if (node.labels.nodes.some((label) => label.name === "ship")) return ["green", "Ship, merge it", "merge"];
   if (!requests.length && !latest.length) return ["yellow", "Add reviewers"];
   if (has("COMMENTED")) return ["yellow", "Address comments", true];
   return ["waiting", "Waiting on review"];

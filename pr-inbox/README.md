@@ -75,7 +75,7 @@ In a space that is open, an idle agent with an empty session gets the task inste
 - An agent counts as finished when it goes from working to done or idle; one that stops to ask permission does not. With `REPOS` set, a space whose name matches it is watched too, so a pull request an agent just opened shows up.
 - The task is sent as the agent's first message and starts with "When I say go,", so the agent holds until you say go and you can add to the task first.
 - Finding a repository's folder uses `cmd`, so opening a space that is not open yet is Windows only. The lists work everywhere.
-- A pull request with the label `ship` counts as waiting to be merged. Reviews by Copilot are ignored.
+- A pull request with the label `ship` needs no review: it shows green, ready to merge. Reviews by Copilot are ignored.
 - It expects a block of its own in the layout with a height in pixels: it folds by resizing that block.
 
 `RECIPE.md` has the full description for an agent that builds or changes the mod.
