@@ -403,7 +403,7 @@ export default class Agents extends View {
     const dormant = new Set(inactive.map((a) => a.address));
     const rest = list.filter((a) => !a.pinned && !dormant.has(a.address));
     list = [...pinned, ...rest, ...inactive];
-    this.top = list[0];
+    this.top = list.find((a) => rankOf(a) >= RANK.done);
     setAgentOrder(list.map((a) => a.address));
 
     const withKids = (a, i) => {

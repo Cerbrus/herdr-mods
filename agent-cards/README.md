@@ -61,7 +61,7 @@ Saving the file applies it at once; the avatars of the new style are fetched as 
 
 | Key | Does |
 |---|---|
-| `alt-a` | Shows the agent at the top of the list, the one that needs you most |
+| `alt-a` | Shows the highest agent in the list that waits for you (needs you, or done), skipping idle and working ones, pinned ones included |
 
 ## Good to know
 

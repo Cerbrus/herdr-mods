@@ -35,7 +35,7 @@ Write the answer to `config.js`: `STYLE` is the style's name, `OPTIONS` the extr
 - Inactive: an agent that is idle, not pinned, not focused, has no sub-agent that is working or blocked, and whose status last changed more than 16 hours ago leaves its group and joins "Inactive", the last group in both sorts. That group starts folded each time the mod loads; its header shows the count. Its rows name their space, as rows do in the Priority sort.
 - The Z's: every 900ms the next of the three Z's appears 10px large, 11px right and 11px down from the avatar's top left corner, then over 2600ms drifts to the corner while shrinking to nothing. Each Z restarts every 2700ms. Nothing happens while no sleeping avatar is on screen (the group folded, for instance).
 - Click a card: focuses the agent's pane. Click the avatar of an agent with sub-agents: folds or unfolds them. Hover: the time gives way to the pin button.
-- `agent-cards.top` (bound to `alt-a` in `keys.json`): focuses the pane of the agent at the top of the list, in the order pinned, the rest, inactive.
+- `agent-cards.top` (bound to `alt-a` in `keys.json`): focuses the pane of the highest agent in the list (order pinned, the rest, inactive) that waits for the person: blocked or done, itself or through a sub-agent. A pinned idle agent at the top is skipped. With none waiting it does nothing.
 - The list redraws every 30 seconds so the times stay current.
 - Sorting (Priority, Grouped by space), pinning, group folding, sub-agent trees, peeking at a sub-agent without a pane, the empty-list text and the rail's "»" button behave as the shipped `agents` mod 0.1.18.
 
@@ -85,5 +85,5 @@ Write the answer to `config.js`: `STYLE` is the style's name, `OPTIONS` the extr
 - A working agent's robot bobs, a blocked one shakes in bursts, an idle one is dimmed, a done one stands still.
 - Writing `{"pct":80}` to `data/claude-statusline/<terminal id>.json` fills that agent's bar to 80% in an orange-red and shows "80%".
 - An agent idle for over 16 hours sits in a folded "Inactive" group; unfolded, its robot lies in the bed and Z's rise from it.
-- `alt-a` focuses the first agent of the list.
+- `alt-a` focuses the first blocked or done agent of the list, skipping idle and working ones above it, pinned or not.
 - Another mod reading `shared("agents.changed")` gets an entry per agent.
