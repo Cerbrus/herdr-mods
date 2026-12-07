@@ -7,9 +7,11 @@ Herdr's main layout with everything flush: square panes and panels that sit agai
 ## What you get
 
 - **Flush panes.** Terminals, the side panel and the bars meet in 1px lines. No rounded corners, no gaps.
-- **A tab with one pane is only the terminal**: no header, no frame. Split it and each pane gets a header.
+- **A tab with one pane is only the terminal**: no header, no frame. Split it and each pane gets a header, and the panes without focus fade a little.
+- **Lines light up when you can drag them.** The edges of the sidebar, the side panel and the run sidebar turn to your accent colour under the pointer.
+- **Pane gaps if you want them.** Settings > Look has a Pane gaps choice for this layout: Off keeps the 1px lines, 4, 8 or 12 turn split panes into rounded cards.
 - **A flat tab bar.** Tabs fill the bar and are divided by lines.
-- **Files and Changes without their rounded border**, so they sit flush as well.
+- **Files and Changes without their rounded border**, so they sit flush as well, with a low header without a line beneath it.
 
   ![Files](files.png)
 
@@ -33,13 +35,12 @@ The picture at the top shows the layout with all of them but Git Graph.
 
 ## What is in it
 
-One layout and three mods of its own. All four are clones of what Herdr ships, changed only in how they look (and the Wrap button):
+One layout and two mods of its own. All three are clones of what Herdr ships, changed only in how they look (and the Wrap button). Files is Herdr's own panel in its bare form:
 
 | Part | Clone of |
 |---|---|
 | `layouts/borderless.json` | the `main` layout |
 | `borderless-tabs` | the `tabs` bar |
-| `borderless-files` | the `files` panel |
 | `borderless-changes` | the `changes` panel |
 
 ## Install

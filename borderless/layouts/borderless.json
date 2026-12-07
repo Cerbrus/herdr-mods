@@ -2,7 +2,104 @@
   "id": "root",
   "cloned_from": {
     "name": "main",
-    "version": "0.1.16"
+    "version": "0.1.20"
+  },
+  "options": {
+    "pane_gaps": {
+      "kind": "choice",
+      "label": "Pane gaps",
+      "description": "Space between split panes.",
+      "default": "off",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "8",
+          "label": "8"
+        },
+        {
+          "value": "12",
+          "label": "12"
+        }
+      ],
+      "set": {
+        "4": {
+          "main": {
+            "background": "chrome",
+            "content": {
+              "pane": {
+                "gap": 4,
+                "border": {
+                  "width": 1,
+                  "color": "border"
+                },
+                "corners": {
+                  "radii": [
+                    11,
+                    11,
+                    11,
+                    11
+                  ],
+                  "outside": "chrome"
+                }
+              }
+            }
+          }
+        },
+        "8": {
+          "main": {
+            "background": "chrome",
+            "content": {
+              "pane": {
+                "gap": 8,
+                "border": {
+                  "width": 1,
+                  "color": "border"
+                },
+                "corners": {
+                  "radii": [
+                    11,
+                    11,
+                    11,
+                    11
+                  ],
+                  "outside": "chrome"
+                }
+              }
+            }
+          }
+        },
+        "12": {
+          "main": {
+            "background": "chrome",
+            "content": {
+              "pane": {
+                "gap": 12,
+                "border": {
+                  "width": 1,
+                  "color": "border"
+                },
+                "corners": {
+                  "radii": [
+                    11,
+                    11,
+                    11,
+                    11
+                  ],
+                  "outside": "chrome"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   },
   "type": "row",
   "children": [
@@ -123,7 +220,7 @@
                           },
                           "radius": 0,
                           "gap": 1,
-                          "lone": false
+                          "veil": 0.15
                         }
                       }
                     },
@@ -152,14 +249,21 @@
                           "id": "files",
                           "type": "block",
                           "content": {
-                            "mod": "borderless-files"
-                          }
+                            "mod": "files",
+                            "props": {
+                              "bare": true
+                            }
+                          },
+                          "background": "background"
                         },
                         {
                           "id": "changes",
                           "type": "block",
                           "content": {
-                            "mod": "borderless-changes"
+                            "mod": "borderless-changes",
+                            "props": {
+                              "bare": true
+                            }
                           }
                         },
                         {
@@ -201,9 +305,15 @@
                   "background": "chrome"
                 }
               ],
+              "background": "border",
               "padding": 0,
-              "gap": 1,
-              "background": "border"
+              "gap": 0,
+              "divider": {
+                "width": 1,
+                "color": "border",
+                "hover": "accent",
+                "active": "accent"
+              }
             },
             {
               "id": "prs",
@@ -239,7 +349,9 @@
   ],
   "divider": {
     "width": 1,
-    "color": "border"
+    "color": "border",
+    "hover": "accent",
+    "active": "accent"
   },
   "titlebar": "none",
   "traffic_lights": [

@@ -80,7 +80,7 @@ Three mods, all `"place": "none"`, plus the `timed-tabs` mod from this repo.
 - A click: `setShared("run-configs.view", { space, folder })` and `layout.select { stack, child: "runner" }`, where the stack is the node in `layout()` with a child of id `runner`; on the highlighted row `layout.select` of the other child. Without a `runner` block it says "The layout has no runner block".
 - `herdr` functions: `exec`, `hc`, `theme`, `spaces`, `run`, `shared`, `setShared`, `layout`, `checking`, `props`.
 
-**`run-menu`**: a clone of the shipped `new-menu` (0.1.16). It adds one row, `Start a run config…`, which shows the `runner` block for the active space when the layout has one, else runs the `tab.new` above with the focused pane's folder (else the space's), and is 31px taller (`Math.min(522, 198 + rows * 31)`). Everything else is the shipped popup.
+**`run-menu`**: a clone of the shipped `new-menu` (0.1.20). It adds one row, `Start a run config…`, which shows the `runner` block for the active space when the layout has one, else runs the `tab.new` above with the focused pane's folder (else the space's), and is 31px taller (`Math.min(522, 198 + rows * 31)`). Everything else is the shipped popup.
 
 **`timed-tabs`** does three things for this: its `+` opens `run-menu` (popup, 250 by 543) when that mod is installed, else `new-menu`; `timed-tabs.run` selects the space's tab that shows `run-configurations` or is named `Run`, or opens one; and its close button, middle click and `timed-tabs.close` write `run-configs.close` when `run-configs.live` has a count for that space and the tab shows `run-configurations`, instead of running `tab.close`.
 
