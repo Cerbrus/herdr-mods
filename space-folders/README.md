@@ -12,7 +12,7 @@ The Spaces list of the Herdr sidebar as a tree: put your spaces in folders, nest
 - **A menu on every folder** (right click): New space, New folder, Pull all, Rename, Move to, Move up, Move down, Delete.
 - **Folders on the narrow rail.** With the sidebar folded the spaces are their coloured squares and the folders their icons, which still fold on a click. What is in a folder sits indented under it.
 - **A GitHub link on every row** whose repository has its `origin` on GitHub: the icon at the end of the row opens the repository's page in your browser.
-- **Git markers you can use.** After the branch, `↑2` and `↓3` count the commits to push and to pull; hover one to see them. Click `↓` to fast-forward the branch. When a branch went both ways, a click on either hands an agent the rebase. A branch the remote doesn't have yet shows `↑new`, and one whose remote branch was deleted (usually after its pull request merged) shows `gone`: click it and an agent checks the work landed and cleans the branch up.
+- **Git markers you can use.** After the branch, `↑2` and `↓3` count the commits to push and to pull; hover one to see them. Click `↓` to fast-forward the branch, or `↑` to push it after a confirmation. When a branch went both ways, a click on either hands an agent the rebase. A branch the remote doesn't have yet shows `↑new`; click it to publish it. One whose remote branch was deleted (usually after its pull request merged) shows `gone`: click it and an agent checks the work landed and cleans the branch up.
 - **Always up to date.** Every five minutes the list fetches each repository it shows, so `↓` and `gone` reflect the remote without you fetching.
 - **Pull a whole folder.** A folder with spaces that can fast-forward shows `↓` and how many on its header; click it, or "Pull all" in its menu, to pull them all.
 - **New spaces land where you ask.** "New space" in a folder's menu opens the [Project Picker](../project-picker), and the space you pick goes into that folder.
@@ -42,6 +42,8 @@ It needs the [Project Picker](../project-picker): the `+` in the header and "New
 | Fold or unfold | Click the header |
 | Rename, move or delete | Right click the header. Delete is only offered for a folder with no spaces in it or under it |
 | Pull a space that is behind | Click its `↓` |
+| Push a space that is ahead | Click its `↑` and confirm |
+| Publish a new branch | Click its `↑new` and confirm |
 | Pull every space in a folder | Click `↓` on the folder header, or "Pull all" in its menu |
 | Rebase a branch that went both ways | Click its `↑` or `↓`; an agent gets the task |
 | Clean up a merged branch | Click `gone`; an agent gets the task |
@@ -78,6 +80,7 @@ export const AVATAR_PREFIXES = ["acme-", "contoso-"];
 - Spaces are reordered so that the spaces of a folder sit together.
 - Pulling only fast-forwards: it never makes a merge commit, and git refuses when it would overwrite your uncommitted changes. A space with a working agent is not pulled. Failures show as a notification.
 - The agent starts on its task at once. The tasks never push.
+- Pushing always asks first. On the repository's default branch the question says so, since the commits land there without a pull request. A push runs `git push`, a publish `git push -u origin HEAD`, both with your own git setup, so hooks and password prompts work as in a terminal.
 - The background fetch asks for no passwords (`credential.interactive=never`). A repository that needs one just doesn't update until you fetch it yourself.
 
 `RECIPE.md` has the full description for an agent that builds or changes the mod.

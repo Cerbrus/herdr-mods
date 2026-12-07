@@ -6,7 +6,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, agents, run, openOverlay, exec, hc, notify, knownAgents, theme, shared, setShared, watchFolder, window, layout, checking, props } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, notify, knownAgents, theme, shared, setShared, nextCommand, watchFolder, window, layout, checking, props } from "herdr";
 import { state, seeded, seed, folderOf, assign, placeFolder, childrenOf, parentOf, subtree, walk, fits, claimIncoming } from "./folders.js";
 import { FolderEdit } from "./folder-edit.js";
 import * as config from "./config.js";
@@ -74,6 +74,9 @@ const LOG = 8;
 const ARGV = config.ARGV ?? null;
 const PULL_ASK = "spaces.folders.pull";
 const PULLABLE = "spaces.folders.pullable";
+const PUSH_ASK = "spaces.folders.push";
+const PUSH_SLOW = 5 * 60000;
+const ASK_FOR = 10 * 60000;
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 const TASKS = {
   rebase: (g) => `Rebase ${g.branch} onto its upstream branch (it is ${g.ahead} ahead and ${g.behind} behind) and resolve any conflicts. Don't push.`,
@@ -87,6 +90,7 @@ function awaitsFirstMessage(screen, turn) {
   return !turn || CLEARED.test(lines.slice(0, prompt - 1).filter((line) => line).pop() ?? "");
 }
 
+const failure = (r) => (r.stderr || r.stdout).trim().split("\n").slice(-3).join("\n") || `git exited with ${r.code}`;
 const commits = (count, list) => [...list, ...(count > list.length ? [`…and ${count - list.length} more`] : [])].join("\n");
 
 // Every run, finished: a place isn't done while one of its runs still holds a slot.
@@ -135,6 +139,7 @@ export default class Spaces extends View {
     this.fetched = {}; // repo -> when it was last fetched
     this.fetching = false;
     this.pulling = new Set(); // where()s being fast-forwarded
+    this.pushing = new Set(); // where()s being pushed
     this.pullable = {}; // folder -> [{ key, name }] that can fast-forward
     this.asked = Date.now();
     // Spaces made while this runs wait (at most a moment) for their git, so a
@@ -157,6 +162,15 @@ export default class Spaces extends View {
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
     cx.timer.every(250, (cx) => this.checkNew(cx));
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = await nextCommand();
+        const ask = shared(PUSH_ASK);
+        if (command !== "push" || !ask) continue;
+        setShared(PUSH_ASK, null);
+        if (Date.now() - ask.at < ASK_FOR && ask.key in this.git) this.push(ask, cx);
+      }
+    });
   }
 
   checkNew(cx) {
@@ -416,7 +430,7 @@ export default class Spaces extends View {
         try {
           const fetched = await exec("git", [...NO_PROMPT, "fetch", "--quiet"], { cwd, on, timeout: GIT_SLOW });
           const merged = fetched.code ? fetched : await exec("git", ["merge", "--ff-only", "--quiet", "@{upstream}"], { cwd, on, timeout: GIT_SLOW });
-          if (merged.code) error = (merged.stderr || merged.stdout).trim().split("\n").slice(-3).join("\n") || `git exited with ${merged.code}`;
+          if (merged.code) error = failure(merged);
         } catch (e) { error = String(e?.message ?? e); }
         if (error) failed.push({ name: p.name, error });
         this.pulling.delete(p.key);
@@ -427,6 +441,42 @@ export default class Spaces extends View {
       const pulled = go.filter((p) => !failed.some((f) => f.name === p.name));
       if (failed.length) notify({ title: `Couldn't pull ${failed.length === 1 ? failed[0].name : `${failed.length} spaces`}`, body: [...failed.map((f) => `${f.name}: ${f.error}`), skipped].filter(Boolean).join("\n"), level: "error" });
       else if (go.length > 1 || skipped) notify({ title: `Pulled ${pulled.map((p) => p.name).join(", ")}`, body: skipped, level: skipped ? "warning" : "success" });
+    });
+  }
+
+  askPush(w, key, g, cx) {
+    const [on, cwd] = JSON.parse(key);
+    const publish = g.upstream === "none";
+    cx.spawn(async () => {
+      const head = await exec("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { cwd, on }).catch(() => null);
+      const main = head && !head.code ? head.stdout.trim().replace(/^origin\//, "") : null;
+      const base = main ? g.branch === main : g.branch === "master" || g.branch === "main";
+      const detail = [
+        ...(base ? [`${g.branch} is the default branch: this lands on it without a pull request.`] : []),
+        ...(publish ? [`Creates origin/${g.branch} and makes it the branch's upstream.`] : [`${g.ahead} to push to its upstream:`, commits(g.ahead, g.out ?? [])]),
+      ].join("\n");
+      setShared(PUSH_ASK, { key, branch: g.branch, publish, at: Date.now() });
+      openOverlay({ mod: "confirm", kind: "dialog", width: 460, height: Math.min(420, 150 + 19 * detail.split("\n").length), props: {
+        title: base ? `Push to ${g.branch}, the default branch?` : publish ? `Publish ${g.branch}?` : `Push ${g.branch}?`,
+        detail, command: { name: "space-folders.push" },
+      } });
+    });
+  }
+
+  push(ask, cx) {
+    const [on, cwd] = JSON.parse(ask.key);
+    this.pushing.add(ask.key);
+    cx.notify();
+    cx.spawn(async (cx) => {
+      let error = null;
+      try {
+        const pushed = await exec("git", ask.publish ? ["push", "--quiet", "-u", "origin", "HEAD"] : ["push", "--quiet"], { cwd, on, timeout: PUSH_SLOW });
+        if (pushed.code) error = failure(pushed);
+      } catch (e) { error = String(e?.message ?? e); }
+      this.pushing.delete(ask.key);
+      this.refreshGit(this.sameRepo(ask.key, Object.keys(this.git)), cx);
+      notify(error ? { title: `Couldn't push ${ask.branch}`, body: error, level: "error" } : { title: `${ask.publish ? "Published" : "Pushed"} ${ask.branch}`, level: "success" });
+      cx.notify();
     });
   }
 
@@ -832,17 +882,21 @@ export default class Spaces extends View {
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_mouse_up("left", (_e, cx) => { cx.stop_propagation(); act(cx); }))
       .child(text);
-    if (g.upstream === "none") return [mark("sync-new", "\u2191new", t.dim, "Not on the remote yet: the branch has no upstream.")];
+    const busy = (id, arrow, color, tip) => h_flex().id(`${id}-${w.id}`).flex_none().gap(2).items_center().text_color(color).tooltip(tip)
+      .child(arrow).child(svg("mods/workspace-chrome/spinner.svg").size(10).flex_none().spin(900));
+    if (this.pushing.has(key)) return [busy("sync-push", "\u2191", t.ansi2, "Pushing\u2026")];
+    const push = (cx) => this.askPush(w, key, g, cx);
+    if (g.upstream === "none") return [mark("sync-new", "\u2191new", t.dim, "Not on the remote yet: the branch has no upstream.\nClick to publish it.", push)];
     if (g.upstream === "gone") return [mark("sync-gone", "gone", t.ansi3, "Its upstream branch was deleted, likely merged.\nClick to have an agent clean it up.",
       (cx) => this.handOff(w, key, TASKS.gone(g), cx))];
-    if (this.pulling.has(key)) return [mark("sync-pull", "\u2193\u2026", t.dim, "Pulling\u2026")];
+    if (this.pulling.has(key)) return [busy("sync-pull", "\u2193", t.ansi1, "Pulling\u2026")];
     const out = g.ahead ? `${g.ahead} to push:\n${commits(g.ahead, g.out ?? [])}` : "";
     const incoming = g.behind ? `${g.behind} to pull:\n${commits(g.behind, g.incoming ?? [])}` : "";
     const diverged = g.ahead && g.behind;
     const tip = diverged ? `Diverged.\n${out}\n${incoming}\nClick to have an agent rebase it.` : null;
     const rebase = (cx) => this.handOff(w, key, TASKS.rebase(g), cx);
     return [
-      ...(g.ahead ? [mark("sync-ahead", `\u2191${g.ahead}`, t.ansi2, tip ?? out, diverged ? rebase : null)] : []),
+      ...(g.ahead ? [mark("sync-ahead", `\u2191${g.ahead}`, t.ansi2, tip ?? `${out}\nClick to push.`, diverged ? rebase : push)] : []),
       ...(g.behind ? [mark("sync-behind", `\u2193${g.behind}`, t.ansi1, tip ?? `${incoming}\nClick to fast-forward.`,
         diverged ? rebase : (cx) => this.pull([{ key, name: w.name }], cx))] : []),
     ];
@@ -850,12 +904,14 @@ export default class Spaces extends View {
 
   pullFolder(f, t) {
     const list = this.pullable[f.id];
-    return div().id(`folder-pull-${f.id}`).flex_none().text_size(11).text_color(t.ansi1).cursor_pointer()
+    const pulling = list.some((p) => this.pulling.has(p.key));
+    return h_flex().id(`folder-pull-${f.id}`).flex_none().gap(2).items_center().text_size(11).text_color(t.ansi1).cursor_pointer()
       .hover((s) => s.text_color(t.foreground))
-      .tooltip(`Behind and can fast-forward: ${list.map((p) => p.name).join(", ")}.\nClick to pull them all.`)
+      .tooltip(pulling ? "Pulling\u2026" : `Behind and can fast-forward: ${list.map((p) => p.name).join(", ")}.\nClick to pull them all.`)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_mouse_up("left", (_e, cx) => { cx.stop_propagation(); this.pull(list, cx); })
-      .child(`\u2193${list.length}`);
+      .child(`\u2193${list.length}`)
+      .when(pulling, (el) => el.child(svg("mods/workspace-chrome/spinner.svg").size(10).flex_none().spin(900)));
   }
 
   row({ w, i, key, g, tree, nest, folder }, t) {
