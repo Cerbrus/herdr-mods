@@ -10,7 +10,7 @@ Mods and a layout for the [Herdr](https://herdr.dev) desktop app. This is how on
 |---|---|---|
 | [**Agent Cards**](agent-cards) | The Agents list as cards: a robot per agent, a context bar, a timer. Agents idle for 16 hours go to sleep. | |
 | [**Timed Tabs**](timed-tabs) | The tab bar with a timer on every tab whose agent is working, flat tabs and a marker while you drag. | |
-| [**Space Folders**](space-folders) | The Spaces list as a tree: spaces in folders that nest and fold. | Project Picker |
+| [**Space Folders**](space-folders) | The Spaces list as a tree: spaces in folders that nest and fold, each with a link to its GitHub page. | Project Picker |
 | [**Project Picker**](project-picker) | Press a key, type a few letters, Enter: a project opens as a space with your agent running. | |
 | [**Shortcuts**](shortcuts) | A panel with every keyboard shortcut of your Herdr, in plain words, with a filter. | Timed Tabs |
 | [**Run Configurations**](run-configurations) | Start your JetBrains run configurations and follow the output of each process, from a sidebar of your spaces or a Run tab. Windows only. | Timed Tabs |

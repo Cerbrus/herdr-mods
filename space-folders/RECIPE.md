@@ -42,6 +42,8 @@ Agent status: space rows do not show it, as in the shipped list. A folded folder
 - **First run**: the folders listed in `config.js` are made and the open spaces each one takes are filed. After that, folders only change by hand.
 - Folders are for this computer's spaces: seeding, incoming spaces and drops on a space row skip other machines. With more than one machine the folders show under the "This computer" header.
 
+- **GitHub link**: a row whose repository's `origin` remote is on github.com (https, `ssh://` or `git@github.com:owner/repo.git`) ends in the shipped `icons/gh.svg` at 12px in `dim`, `foreground` on hover, with a pointer cursor, with the page's URL as tooltip, after the git tail. Pressing it opens `https://github.com/<owner>/<repo>` with `cx.open_url`; it stops the press from reaching the row, so it neither selects nor drags the space. Worktree rows get it too. The rail has none.
+
 Clicking, right-clicking and reordering spaces, the git tail, colours, machine headers and scrolling to the active space behave as the shipped list.
 
 ## Built from
@@ -60,8 +62,8 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
 - `herdr`: `spaces`, `machines`, `panes`, `layout`, `window`, `theme`, `props`, `checking`, `shared`, `setShared`, `run`, `openOverlay`, `closeOverlay`, `exec`, `hc`, `watchFolder`.
 - Commands: `space.move`, `space.select`, `mod.open { name: "project-picker" }`, and the shipped `space.new { machine }` and `app.settings` on machine headers.
 - Overlays of other mods: `project-picker` as a dialog (560 wide, height 0.7, `props: { folder }`), the shipped `menu` for a space's right-click, the shipped `machine-add`.
-- Programs, all from the shipped list: `git rev-parse`, `git symbolic-ref`, `git rev-list` per space, and `hc machine ls --json`, `hc machine rm`, `hc machine add`.
-- Art: icons from the shipped `mods/workspace-chrome` (`folder`, `folder-plus`, `plus`, `chevron-down`, `chevron-right`, `branch`, `layers`, `square-pen`, `x`, `monitor`, `server`), plus its own `chevron-up.svg` (Lucide `chevron-up`, 24px, stroke 2) for "Move up".
+- Programs, all from the shipped list: `git rev-parse`, `git symbolic-ref`, `git rev-list` per space, plus its own `git remote get-url origin` in the same look, and `hc machine ls --json`, `hc machine rm`, `hc machine add`.
+- Art: the shipped `icons/gh.svg`, icons from the shipped `mods/workspace-chrome` (`folder`, `folder-plus`, `plus`, `chevron-down`, `chevron-right`, `branch`, `layers`, `square-pen`, `x`, `monitor`, `server`), plus its own `chevron-up.svg` (Lucide `chevron-up`, 24px, stroke 2) for "Move up".
 
 ## Watch out
 
