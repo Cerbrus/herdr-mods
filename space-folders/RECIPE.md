@@ -1,6 +1,6 @@
 # Space Folders
 
-The Spaces list of the sidebar, with folders. Spaces you have not filed stay loose at the top; under them come the folders you made, each a header that folds, with its spaces and then its subfolders hanging from thin guide lines like a file tree. You file a space by dragging it onto a folder, and you make, rename, move and delete folders from a button in the header and a right-click menu. On the narrow rail the spaces are their avatars and the folders their icons. Everything else (avatars, git tail, worktrees, machines) is Herdr's shipped `spaces` list.
+The Spaces list of the sidebar, with folders. Spaces you have not filed stay loose at the top; under them come the folders you made, each a header that folds, with its spaces and then its subfolders hanging from thin guide lines like a file tree. You file a space by dragging it onto a folder, and you make, rename, move and delete folders from a button in the header and a right-click menu. On the narrow rail the spaces are their avatars and the folders their icons. After a space's branch it shows what git says about the remote, and those markers act: `↓` pulls, a diverged branch or a deleted upstream goes to an agent. Everything else (avatars, the rest of the git tail, worktrees, machines) is Herdr's shipped `spaces` list.
 
 ![Space Folders](preview.png)
 
@@ -10,12 +10,12 @@ Top to bottom, in the sidebar, on the theme's `chrome` background:
 
 - **Header**, 31px high, `Spaces` in 11.5px `dim`. On the right two 26px buttons with 14px icons and a 6px radius: `folder-plus` (tooltip "New folder") and `plus` (tooltip "Open a folder as a space").
 - **Loose spaces**: the shipped space rows, 30px high, unchanged.
-- **Folders**, in the order you gave them. A folder header is 28px high with a 7px radius: an 11px chevron (`chevron-down` open, `chevron-right` folded), a 13px `folder` icon, the name in 12px semibold `muted`, and at the right the number of spaces in it and under it in 11px `dim`.
+- **Folders**, in the order you gave them. A folder header is 28px high with a 7px radius: an 11px chevron (`chevron-down` open, `chevron-right` folded), a 13px `folder` icon, the name in 12px semibold `muted`, and at the right `↓n` in 11px `ansi1` when n spaces in it or under it can fast-forward (see Git markers), then the number of spaces in it and under it in 11px `dim`.
 - **Inside a folder**: first its spaces, then its subfolders. Each level is indented 16px. Guide lines are 1px wide in `dim` at 55% opacity, at x = 13px + 16px per level: a vertical line that stops halfway on the last child, and a 9px horizontal branch at half height to each child. Lines of the folders around it pass through while those have more children below.
 - **Worktree rows** (28px, branch icon) stay under their checkout's row, inside the same folder, with the checkout's guide lines passing through.
 - **Below the list**: empty space that fills the rest of the sidebar. While you drag a filed space it is at least 40px high and, under the pointer, shows a 2px `accent` line and "Out of its folder" in 11px `dim`.
 
-The folder menu is a popup (210px wide, 12.8px text, 31px rows, 14px icons, 7px radius, 1px `border` rules): New space, New folder, a rule, Rename, Move to…, Move up, Move down, a rule, Delete. The "Move to…" list is a second popup, 240px wide, each target indented 14px per level. The name dialog is 420px wide: a 15px semibold title ("New folder" or "Rename folder") with "Esc" in 11px `dim`, a "Name" label in 11.5px, a 36px input with a 1px `accent` border and 9px radius, and Cancel and Save buttons (32px high, 8px radius, Save in the theme's `solid` colour).
+The folder menu is a popup (210px wide, 12.8px text, 31px rows, 14px icons, 7px radius, 1px `border` rules): New space, New folder, Pull all (fast-forward) with the count as hint (`icons/git.svg`, only when that count is above zero), a rule, Rename, Move to…, Move up, Move down, a rule, Delete. The "Move to…" list is a second popup, 240px wide, each target indented 14px per level. The name dialog is 420px wide: a 15px semibold title ("New folder" or "Rename folder") with "Esc" in 11px `dim`, a "Name" label in 11.5px, a 36px input with a 1px `accent` border and 9px radius, and Cancel and Save buttons (32px high, 8px radius, Save in the theme's `solid` colour).
 
 When the sidebar is narrower than 160px the list is a rail of 34px wide cells, left-aligned, with 6px kept free on the right for the scrollbar, and without the folder button. It is the same tree in the same order: a space is its 18px avatar square (a worktree space the branch icon), with its number and name as tooltip and the space menu on a right click. A folder is the folder icon, which folds on a click, opens the folder menu on a right click and has the name and count as tooltip; folded it is dimmer, smaller and has the count next to it. Loose spaces and top folders sit at the left edge, and what is in a folder moves right per level: by 10px when no folder has a subfolder, 7px with two levels of folders and 4px with three, so the deepest avatar still fits. With 7px or more a 1px guide line runs down from under each folder's icon, past everything in it; with 4px there is no room for lines. Folds are shared with the wide list, as is the unfolding around the space being looked at.
 
@@ -44,6 +44,29 @@ Agent status: space rows do not show it, as in the shipped list. A folded folder
 
 - **GitHub link**: a row whose repository's `origin` remote is on github.com (https, `ssh://` or `git@github.com:owner/repo.git`) ends in the shipped `icons/gh.svg` at 12px in `dim`, `foreground` on hover, with a pointer cursor, with the page's URL as tooltip, after the git tail. Pressing it opens `https://github.com/<owner>/<repo>` with `cx.open_url`; it stops the press from reaching the row, so it neither selects nor drags the space. Worktree rows get it too. The rail has none.
 
+### Git markers
+
+After the shipped git tail (repo and branch, when unusual), in 11.5px, each a `div` with its own id, a tooltip and, where it acts, a pointer cursor and `foreground` on hover. A press on a marker that acts stops at it (mouse-down and mouse-up both `stop_propagation`), so it neither selects nor drags the space. The rail has none.
+
+| Marker | When | Colour | Tooltip | Click |
+|---|---|---|---|---|
+| `↑n` | n commits not on the upstream | `ansi2` | "n to push:" and up to 8 `%h %s` lines, "…and k more" | nothing, unless diverged |
+| `↓n` | n upstream commits not here | `ansi1` | "n to pull:", the commits, "Click to fast-forward." | pull |
+| `↑n` `↓m` | both | as above | "Diverged.", both lists, "Click to have an agent rebase it." | either one: agent rebase |
+| `↓…` | while pulling | `dim` | "Pulling…" | nothing |
+| `↑new` | a branch with no upstream, in a repo with an `origin` | `dim` | "Not on the remote yet: the branch has no upstream." | nothing |
+| `gone` | an upstream is configured but its ref is missing | `ansi3` | "Its upstream branch was deleted, likely merged." and "Click to have an agent clean it up." | agent clean-up |
+
+A detached HEAD shows none of them.
+
+- **Fetch**: every 250ms tick looks for repos (by git common dir, so a checkout and its worktrees count once) with an `origin`, on a machine that isn't folded, not fetched for 5 minutes, while the window is active. They are fetched one after the other with `git -c credential.interactive=never fetch --prune --quiet` (60s timeout), and every place in that repo is looked at again afterwards. The time is taken before the fetch, so a failing fetch waits its 5 minutes too.
+- **Pull**: refused, with a warning notification, while an agent in a space at that place is `working`. Otherwise the marker turns `↓…` and it runs `git fetch --quiet` and then `git merge --ff-only --quiet @{upstream}` (60s timeouts), and looks at the repo again. A failure shows as an `error` notification "Couldn't pull <name>" with git's last three lines.
+- **Folder pull**: the `↓n` on a folder header and "Pull all" in its menu pull every place in it and under it that is behind, not ahead and has its upstream, one after the other, each place once however many spaces are in it. Places with a working agent are skipped. At the end one notification says what was pulled, skipped or failed.
+- **Agent tasks**, sent as the first message like PR Inbox's, so the agent starts at once:
+  - rebase: "Rebase <branch> onto its upstream branch (it is n ahead and m behind) and resolve any conflicts. Don't push."
+  - clean-up: "Clean up <branch>: its upstream branch was deleted. Check whether its work reached the default branch (it may have been squashed or rebased). If it did, remove this worktree and delete the branch (or, in a main checkout: switch to the default branch, pull it and delete the branch). If not, tell me what would be lost."
+- **Who gets the task**: the space is selected. An `idle` agent in it (the focused one first) with an empty session gets it through `hc send --if idle`, and its tab and pane are focused. An empty session is `turn` 0 in `hc ls --all --json`, or `❯ /clear` as the last line above an empty `❯` prompt between two `─` rules in `hc read`: the same check as PR Inbox and Timed Tabs, in a copy. Otherwise `tab.new { space, folder: <the place>, argv, task }`, where `argv` is `config.ARGV`, else the first installed entry of `knownAgents({ on })`, else `["claude"]`.
+
 Clicking, right-clicking and reordering spaces, the git tail, colours, machine headers and scrolling to the active space behave as the shipped list.
 
 ## Built from
@@ -56,14 +79,14 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
   - `{ mode: "menu", folder }`: popup, 210 x 290 at most.
   - `{ mode: "move", folder }`: popup, 240 x 320 at most.
   - `{ mode: "name", folder }` renames; `{ mode: "name", parent? }` names a new folder: dialog, 420 x 200.
-- `config.js`: `export const SEED = []`, a list of `{ name, takes: (space) => boolean }`, and `export const AVATAR_PREFIXES = []`, name prefixes the avatar skips (matched without regard to case, not when the name is only the prefix; read as `config.AVATAR_PREFIXES ?? []`). It is the person's own file. When adding or updating the mod, keep an existing `config.js`.
-- Shared state: `spaces.folders` (read by `project-picker` for the folder's name), `spaces.folders.incoming` (`{ folder, path, at }`, written by `project-picker`; the first loose local space whose `folder` equals `path` goes into `folder`, and the note is dropped then or after 20 seconds), `space.colors` (as shipped), `space.marks` (`{ <space id>: avatar text }`, written whenever it changes, read by `run-sidebar`).
+- `config.js`: `export const SEED = []`, a list of `{ name, takes: (space) => boolean }`, `export const AVATAR_PREFIXES = []`, name prefixes the avatar skips (matched without regard to case, not when the name is only the prefix; read as `config.AVATAR_PREFIXES ?? []`), and a commented `ARGV`, the agent a hand-off tab starts (read as `config.ARGV ?? null`). It is the person's own file. When adding or updating the mod, keep an existing `config.js`.
+- Shared state: `spaces.folders` (read by `project-picker` for the folder's name), `spaces.folders.incoming` (`{ folder, path, at }`, written by `project-picker`; the first loose local space whose `folder` equals `path` goes into `folder`, and the note is dropped then or after 20 seconds), `space.colors` (as shipped), `space.marks` (`{ <space id>: avatar text }`, written whenever it changes, read by `run-sidebar`), `spaces.folders.pullable` (`{ <folder id>: n }` for folders with places that can fast-forward, written by the list whenever it changes, read by the folder menu), `spaces.folders.pull` (`{ folder, at }`, written by the menu's Pull all; the list pulls that folder when `at` is newer than the last it took or its own start, and clears it).
 - `localStorage`: `spaces.folders.folded` (ids of folded folders), next to the shipped `machines.folded` and `machines.reconnecting`.
-- `herdr`: `spaces`, `machines`, `panes`, `layout`, `window`, `theme`, `props`, `checking`, `shared`, `setShared`, `run`, `openOverlay`, `closeOverlay`, `exec`, `hc`, `watchFolder`.
-- Commands: `space.move`, `space.select`, `mod.open { name: "project-picker" }`, and the shipped `space.new { machine }` and `app.settings` on machine headers.
+- `herdr`: `spaces`, `machines`, `panes`, `agents`, `notify`, `knownAgents`, `layout`, `window`, `theme`, `props`, `checking`, `shared`, `setShared`, `run`, `openOverlay`, `closeOverlay`, `exec`, `hc`, `watchFolder`.
+- Commands: `space.move`, `space.select`, `tab.new`, `tab.select`, `pane.focus`, `mod.open { name: "project-picker" }`, and the shipped `space.new { machine }` and `app.settings` on machine headers.
 - Overlays of other mods: `project-picker` as a dialog (560 wide, height 0.7, `props: { folder }`), the shipped `menu` for a space's right-click, the shipped `machine-add`.
-- Programs, all from the shipped list: `git rev-parse`, `git symbolic-ref`, `git rev-list` per space, plus its own `git remote get-url origin` in the same look, and `hc machine ls --json`, `hc machine rm`, `hc machine add`.
-- Art: the shipped `icons/gh.svg`, icons from the shipped `mods/workspace-chrome` (`folder`, `folder-plus`, `plus`, `chevron-down`, `chevron-right`, `branch`, `layers`, `square-pen`, `x`, `monitor`, `server`), plus its own `chevron-up.svg` (Lucide `chevron-up`, 24px, stroke 2) for "Move up".
+- Programs, all from the shipped list: `git rev-parse`, `git symbolic-ref`, `git rev-list` per space, plus its own in the same look: `git remote get-url origin`, `git for-each-ref --format=%(upstream) <ref>` when `rev-list` fails (configured: gone, else no upstream), and `git log --max-count=8 --format=%h %s` for each direction with commits. Also `git fetch`, `git merge --ff-only`, `hc ls --all --json`, `hc read`, `hc send`, and the shipped `hc machine ls --json`, `hc machine rm`, `hc machine add`.
+- Art: the shipped `icons/gh.svg` and `icons/git.svg`, icons from the shipped `mods/workspace-chrome` (`folder`, `folder-plus`, `plus`, `chevron-down`, `chevron-right`, `branch`, `layers`, `square-pen`, `x`, `monitor`, `server`), plus its own `chevron-up.svg` (Lucide `chevron-up`, 24px, stroke 2) for "Move up".
 
 ## Watch out
 
@@ -77,6 +100,10 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
 - The shipped list's 14px bottom padding is gone; the drop area below the folders takes its place.
 - The rail is detected from a layout node with the id `sidebar` narrower than 160px. In a layout without that id the list never turns into a rail.
 - Path matching for incoming spaces lowercases and uses backslashes, as `project-picker` writes them. It is written for Windows.
+- The git markers read only refs and never scan the worktree, like the shipped tail. A failing `rev-list` plus `for-each-ref` tell no upstream from a deleted one without parsing git's messages, which can be translated.
+- `--prune` on the background fetch is what makes `gone` show: without it the deleted branch's remote-tracking ref stays.
+- The empty-session check is a copy of PR Inbox's: change it in all three mods.
+- `setShared` from the menu copy is the only way to reach the list copy; the request carries a time so an old one in `shared.json` doesn't pull on the next start.
 - It is a clone: Herdr does not update it. Changes to the shipped `spaces` mod have to be merged in by hand.
 
 ## Done when
@@ -92,3 +119,7 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
 - Dragging a filed space below the list shows "Out of its folder" and makes it loose, above all folders.
 - A folded folder with a blocked agent in it shows a `●` in the blocked colour.
 - Restarting the app keeps the folders, their contents and which ones are folded.
+- A space whose branch is behind its remote shows `↓n` within 5 minutes of the window being in front, without a fetch by hand; hovering it lists the commits, and clicking it leaves no marker and the branch at its upstream.
+- A folder with such a space shows `↓1` on its header and "Pull all (fast-forward)" in its menu.
+- A branch never pushed shows `↑new`; one whose remote branch was deleted shows `gone`, and clicking it opens an agent tab working on the clean-up task.
+- A branch with commits both ways: clicking `↑` or `↓` gives an agent the rebase task.

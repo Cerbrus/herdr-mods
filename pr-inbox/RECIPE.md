@@ -42,14 +42,14 @@ Pull requests of others that request your review or that you reviewed:
 | Someone else approved or requested changes, and your own last review is not "changes requested" | yellow | Reviewed by Ann, Bo | `Review #N` |
 | Otherwise | red | Review needed | `Review #N` |
 
-For a pull request whose author's login starts with `dependabot`, the review task is `Review #N, and fix any issues. Work towards finalizing this PR so it can be merged.` Every task is sent with `When I say go, ` in front and its first letter in lower case (`When I say go, review #N`), so the agent waits for the person. Reviews and requests by logins containing `copilot`, and team review requests, are left out everywhere.
+For a pull request whose author's login starts with `dependabot`, the review task is `Review #N, and fix any issues. Work towards finalizing this PR so it can be merged.` Every task is sent as it is (`Review #N`), and the agent starts on it at once. Reviews and requests by logins containing `copilot`, and team review requests, are left out everywhere.
 
 - **Drag the divider** between the columns: set the left column's share of the width, between 20% and 80%. It is kept across restarts. **Double-click it**: back to half each.
 - **Click the bar**: fold or unfold. Unfolding returns to the height it had; the first time the height fits the longer list, up to 8 rows. Drag the block's top edge to resize it.
 - **Click the folded bar's pull request**, or **a row**: open it in the browser.
 - **Click the refresh button**: fetch now. It also fetches every five minutes; ages redraw every minute.
 - **An agent finishes**: when an agent in a watched space goes from `working` to `done` or `idle`, it fetches 30 seconds and again 90 seconds later (GitHub's search lags behind a push or merge). Another finish in that time starts both delays over, so a burst of agents gives two fetches. Watched spaces are those `spaceFor` finds for the repositories in the lists, plus, with `REPOS` set, local spaces whose name matches it. `working` to `blocked` does not count.
-- **Click a row's agent icon** (only when it has a task): go to the repository's space and send the task to an idle agent there with an empty session; without one, open a new tab there running the agent, with the task as its first message. The task is sent at once; its `When I say go, ` prefix makes the agent wait for a go. If no space is open for the repository, its folder is looked up and opened as a new space running the agent with that task.
+- **Click a row's agent icon** (only when it has a task): go to the repository's space and send the task to an idle agent there with an empty session; without one, open a new tab there running the agent, with the task as its first message. The task is sent at once and the agent starts on it. If no space is open for the repository, its folder is looked up and opened as a new space running the agent with that task.
 - **Hover**: rows and the bar get the `hover` background; the agent icon turns `accent` on `raised`. Tooltips: the counts explain each flag, a row gives its text, `repository#number` (followed by `by <author's first name>` in the review column) and one line per reviewer (`Review requested from Ann`, `Approved by Ann`, `Changes requested by Ann`, `Commented by Ann`), the agent icon says `New agent tab: <task>`, the refresh button shows the error if there is one.
 
 ## Built from
@@ -98,6 +98,6 @@ The layout: a block between the terminals and the status bar, `{ "id": "prs", "t
 - With `OWNER = "acme"`, only pull requests of that organisation are listed; with `REPOS = /^acme-/` a row of `acme-web` is labelled `web#<number>`.
 - A pull request of yours with conflicts is red and reads `Resolve conflicts` in its tooltip.
 - A click on a row opens the pull request in the browser.
-- A click on the agent icon of a `Review needed` row selects the repository's space, opens a tab running `ARGV`, and the agent receives `When I say go, review #<number>` and waits.
+- A click on the agent icon of a `Review needed` row selects the repository's space, opens a tab running `ARGV`, and the agent receives `Review #<number>` and starts on it.
 - With an idle agent in that space that never got a message, or was just cleared with `/clear`, the same click sends the task to that agent and opens no tab.
 - With `gh` logged out, the bar shows the error in red and `failed` next to the refresh button.

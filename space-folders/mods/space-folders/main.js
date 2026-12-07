@@ -1,11 +1,12 @@
 // Workspace spaces: stable colored avatars, worktrees under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
-// its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
+// its first terminal is in now, only where unusual: branch, ahead/behind, a branch
+// not pushed yet or one whose upstream is gone. Agent state lives in the agents list, not here. Click to
 // switch, right-click for its menu, drag to reorder.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking, props } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, notify, knownAgents, theme, shared, setShared, watchFolder, window, layout, checking, props } from "herdr";
 import { state, seeded, seed, folderOf, assign, placeFolder, childrenOf, parentOf, subtree, walk, fits, claimIncoming } from "./folders.js";
 import { FolderEdit } from "./folder-edit.js";
 import * as config from "./config.js";
@@ -66,6 +67,27 @@ const FALLBACK = 60000;
 // run out of the app's open files (256 when started from the Dock on macOS) or
 // past a machine core's 16 running execs, and those spaces wait for FALLBACK.
 const AT_ONCE = 6;
+const FETCH_EVERY = 5 * 60000;
+const GIT_SLOW = 60000;
+const NO_PROMPT = ["-c", "credential.interactive=never"];
+const LOG = 8;
+const ARGV = config.ARGV ?? null;
+const PULL_ASK = "spaces.folders.pull";
+const PULLABLE = "spaces.folders.pullable";
+const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
+const TASKS = {
+  rebase: (g) => `Rebase ${g.branch} onto its upstream branch (it is ${g.ahead} ahead and ${g.behind} behind) and resolve any conflicts. Don't push.`,
+  gone: (g) => `Clean up ${g.branch}: its upstream branch was deleted. Check whether its work reached the default branch (it may have been squashed or rebased). If it did, ${g.linked ? "remove this worktree and delete the branch" : "switch to the default branch, pull it and delete the branch"}. If not, tell me what would be lost.`,
+};
+
+function awaitsFirstMessage(screen, turn) {
+  const lines = screen.split(/\r?\n/).map((line) => line.replace(/ /g, " ").trim());
+  const prompt = lines.map((line, at) => line.startsWith(PROMPT) && RULE.test(lines[at - 1] ?? "") && RULE.test(lines[at + 1] ?? "")).lastIndexOf(true);
+  if (prompt < 0 || lines[prompt] !== PROMPT) return false;
+  return !turn || CLEARED.test(lines.slice(0, prompt - 1).filter((line) => line).pop() ?? "");
+}
+
+const commits = (count, list) => [...list, ...(count > list.length ? [`…and ${count - list.length} more`] : [])].join("\n");
 
 // Every run, finished: a place isn't done while one of its runs still holds a slot.
 async function all(...runs) {
@@ -110,6 +132,11 @@ export default class Spaces extends View {
     this.ready = {}; // machine -> its layout was readable at the last look
     this.at = {}; // space -> its where() at the last look
     this.watching = new Map(); // local repos' pending folder watches
+    this.fetched = {}; // repo -> when it was last fetched
+    this.fetching = false;
+    this.pulling = new Set(); // where()s being fast-forwarded
+    this.pullable = {}; // folder -> [{ key, name }] that can fast-forward
+    this.asked = Date.now();
     // Spaces made while this runs wait (at most a moment) for their git, so a
     // worktree appears under its repo instead of jumping there.
     this.shown = new Set(spaces().map((s) => s.id));
@@ -140,6 +167,13 @@ export default class Spaces extends View {
     for (const s of sp) if (!this.shown.has(s.id)) this.born[s.id] ??= now;
     const due = this.due(now, sp, panes());
     if (due.size) this.refreshGit(due, cx);
+    this.fetchDue(now, cx);
+    const ask = shared(PULL_ASK);
+    if (ask?.at > this.asked) {
+      this.asked = ask.at;
+      setShared(PULL_ASK, null);
+      this.pull(this.pullable[ask.folder] ?? [], cx);
+    }
     if (sp.some((s) => !this.shown.has(s.id)) || this.orderingDue(now)) cx.notify();
   }
 
@@ -294,8 +328,17 @@ export default class Spaces extends View {
         exec("git", ["remote", "get-url", "origin"], { cwd, on }),
       );
       const name = repoName(repo);
+      const ref = branch.code === 0 ? branch.stdout.trim() : null;
       const [ahead, behind] = counts.code === 0 ? counts.stdout.trim().split(/\s+/).map(Number) : [0, 0];
-      const info = { name, branch: branch.code === 0 ? branch.stdout.trim().replace(/^refs\/heads\//, "") : "(detached)", ahead, behind, repo: JSON.stringify([on, repo]), linked: repo !== `${top}/.git`, web: origin.code === 0 ? github(origin.stdout.trim()) : null };
+      let upstream = counts.code === 0 ? "ok" : null;
+      if (!upstream && ref) {
+        const set = await exec("git", ["for-each-ref", "--format=%(upstream)", ref], { cwd, on });
+        upstream = set.code === 0 && set.stdout.trim() ? "gone" : origin.code === 0 ? "none" : null;
+      }
+      const log = (count, range) => count ? exec("git", ["log", `--max-count=${LOG}`, "--format=%h %s", range], { cwd, on })
+        .then((l) => l.code === 0 ? l.stdout.trim().split("\n").filter(Boolean) : []) : [];
+      const [out, incoming] = await all(log(ahead, "@{upstream}..HEAD"), log(behind, "HEAD..@{upstream}"));
+      const info = { name, branch: ref ? ref.replace(/^refs\/heads\//, "") : "(detached)", ahead, behind, upstream, out, incoming, remote: origin.code === 0, repo: JSON.stringify([on, repo]), linked: repo !== `${top}/.git`, web: origin.code === 0 ? github(origin.stdout.trim()) : null };
       this.git[key] = info;
       if (!on) this.watch(repo, cx);
     } catch {
@@ -327,6 +370,95 @@ export default class Spaces extends View {
     });
   }
 
+  fetchDue(now, cx) {
+    if (this.fetching || !window().active) return;
+    const keys = Object.keys(this.git);
+    const repos = new Map();
+    for (const k of keys) {
+      const g = this.git[k];
+      if (g?.remote && !this.folded.has(JSON.parse(k)[0]) && !repos.has(g.repo) && now - (this.fetched[g.repo] ?? 0) > FETCH_EVERY) repos.set(g.repo, k);
+    }
+    if (!repos.size) return;
+    this.fetching = true;
+    cx.spawn(async (cx) => {
+      for (const [repo, k] of repos) {
+        this.fetched[repo] = Date.now();
+        const [on, cwd] = JSON.parse(k);
+        try { await exec("git", [...NO_PROMPT, "fetch", "--prune", "--quiet"], { cwd, on, timeout: GIT_SLOW }); } catch {}
+        this.refreshGit(this.sameRepo(k, Object.keys(this.git)), cx);
+      }
+      this.fetching = false;
+    });
+  }
+
+  working() {
+    const ps = panes();
+    const busy = new Set(agents().filter((a) => a.status === "working").map((a) => a.space));
+    return new Set(spaces().filter((s) => busy.has(s.id)).map((s) => where(s, ps)));
+  }
+
+  pull(targets, cx) {
+    const working = this.working();
+    const busy = targets.filter((p) => working.has(p.key));
+    const go = targets.filter((p) => !working.has(p.key) && !this.pulling.has(p.key));
+    if (busy.length && !go.length) {
+      notify({ title: `An agent is working in ${busy.map((p) => p.name).join(", ")}`, body: "Pull once it is done.", level: "warning" });
+      return;
+    }
+    if (!go.length) return;
+    for (const p of go) this.pulling.add(p.key);
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const failed = [];
+      for (const p of go) {
+        const [on, cwd] = JSON.parse(p.key);
+        let error = null;
+        try {
+          const fetched = await exec("git", [...NO_PROMPT, "fetch", "--quiet"], { cwd, on, timeout: GIT_SLOW });
+          const merged = fetched.code ? fetched : await exec("git", ["merge", "--ff-only", "--quiet", "@{upstream}"], { cwd, on, timeout: GIT_SLOW });
+          if (merged.code) error = (merged.stderr || merged.stdout).trim().split("\n").slice(-3).join("\n") || `git exited with ${merged.code}`;
+        } catch (e) { error = String(e?.message ?? e); }
+        if (error) failed.push({ name: p.name, error });
+        this.pulling.delete(p.key);
+        this.refreshGit(this.sameRepo(p.key, Object.keys(this.git)), cx);
+        cx.notify();
+      }
+      const skipped = busy.length ? `Skipped, an agent is working: ${busy.map((p) => p.name).join(", ")}` : "";
+      const pulled = go.filter((p) => !failed.some((f) => f.name === p.name));
+      if (failed.length) notify({ title: `Couldn't pull ${failed.length === 1 ? failed[0].name : `${failed.length} spaces`}`, body: [...failed.map((f) => `${f.name}: ${f.error}`), skipped].filter(Boolean).join("\n"), level: "error" });
+      else if (go.length > 1 || skipped) notify({ title: `Pulled ${pulled.map((p) => p.name).join(", ")}`, body: skipped, level: skipped ? "warning" : "success" });
+    });
+  }
+
+  handOff(w, key, task, cx) {
+    const [on, cwd] = JSON.parse(key);
+    cx.spawn(async () => {
+      run("space.select", { id: w.id });
+      if (await this.reuse(w, task)) return;
+      let argv = ARGV;
+      if (!argv) { try { argv = (await knownAgents({ on })).find((a) => a.installed)?.run; } catch {} }
+      run("tab.new", { space: w.id, folder: cwd, argv: argv ?? ["claude"], task });
+    });
+  }
+
+  async reuse(w, task) {
+    const idle = agents().filter((a) => a.space === w.id && a.status === "idle");
+    if (!idle.length) return false;
+    const listed = await hc(["ls", "--all", "--json"]).catch(() => null);
+    if (!listed || listed.code) return false;
+    const turns = new Map((JSON.parse(listed.stdout).terminals ?? []).map((terminal) => [terminal.address, terminal.turn]));
+    for (const agent of [...idle.filter((a) => a.focused), ...idle.filter((a) => !a.focused)]) {
+      const screen = await hc(["read", agent.address]).catch(() => null);
+      if (!screen || screen.code || !awaitsFirstMessage(screen.stdout, turns.get(agent.address))) continue;
+      const sent = await hc(["send", "--if", "idle", agent.address, task]).catch(() => null);
+      if (!sent || sent.code) return false;
+      run("tab.select", { id: agent.tab });
+      run("pane.focus", { terminal: agent.address });
+      return true;
+    }
+    return false;
+  }
+
   menu(w) {
     // A popup is as tall as its items; height is only the most.
     openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
@@ -342,7 +474,10 @@ export default class Spaces extends View {
     const sp = spaces(), ps = panes();
     const ready = (w) => this.shown.has(w.id) || where(w, ps) in this.git || Date.now() - (this.born[w.id] ??= Date.now()) > 1500;
     for (const w of sp) if (!this.shown.has(w.id) && ready(w)) this.shown.add(w.id);
-    const list = sp.map((w, i) => ({ w, i, g: this.git[where(w, ps)] ?? null }));
+    const list = sp.map((w, i) => {
+      const key = where(w, ps);
+      return { w, i, key, g: this.git[key] ?? null };
+    });
     const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
     const nested = (r) => r.g?.linked && mains.has(r.g.repo);
     const groups = [];
@@ -503,6 +638,15 @@ export default class Spaces extends View {
       this.peeked = new Set();
       for (let id = shown.folder; id; id = parentOf(st, id)) if (this.foldersFolded.has(id)) this.peeked.add(id);
     }
+    this.pullable = {};
+    for (const f of st.folders) {
+      const under = new Set(subtree(st, f.id));
+      const seen = new Set();
+      this.pullable[f.id] = rows.filter((r) => under.has(r.folder) && r.g?.upstream === "ok" && r.g.behind && !r.g.ahead && !seen.has(r.key) && seen.add(r.key))
+        .map((r) => ({ key: r.key, name: r.w.name }));
+    }
+    const counts = Object.fromEntries(Object.entries(this.pullable).filter(([, list]) => list.length).map(([id, list]) => [id, list.length]));
+    if (JSON.stringify(counts) !== JSON.stringify(shared(PULLABLE) ?? {})) setShared(PULLABLE, counts);
     if (collapsed) return this.rail(rows, st, t);
     for (const r of rows) if (!r.folder) add(r, null);
     // `trail`: for the folder and each folder around it, outermost first, whether it is the last one at its level.
@@ -553,6 +697,7 @@ export default class Spaces extends View {
         .child(svg("mods/workspace-chrome/folder.svg").size(13).flex_none())
         .child(div().flex_1().min_w(0).truncate().font_semibold().child(f.name))
         .when(folded && Boolean(asks), (el) => el.child(div().flex_none().text_color(tone(t, asks?.status)).child("●")))
+        .when(Boolean(this.pullable[f.id]?.length), (el) => el.child(this.pullFolder(f, t)))
         .child(div().flex_none().text_size(11).text_color(t.dim).child(String(within.length)))
         .when(Boolean(moving) && moving !== f.id, (el) => el
           .child(spot("before").top(0).h(8))
@@ -656,7 +801,8 @@ export default class Spaces extends View {
   // branch goes when the name already says it (a worktree is named after its branch),
   // and master/main go: nearly every space is on one. When the row is full, it
   // and the name both start from their text's width and give way in proportion.
-  gitTail(g, tree, name, t) {
+  gitTail(g, tree, w, key, t) {
+    const name = w.name;
     const raw = g.branch ?? "detached";
     const fullName = name.toLowerCase();
     const emoji = EMOJI.exec(name)?.[0];
@@ -677,11 +823,42 @@ export default class Spaces extends View {
       .text_size(11.5)
       .text_color(t.dim)
       .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().child(where)))
-      .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
+      .children(this.syncMarks(g, w, key, t));
   }
 
-  row({ w, i, g, tree, nest, folder }, t) {
+  syncMarks(g, w, key, t) {
+    const mark = (id, text, color, tip, act) => div().id(`${id}-${w.id}`).flex_none().text_color(color).tooltip(tip)
+      .when(Boolean(act), (el) => el.cursor_pointer().hover((s) => s.text_color(t.foreground))
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+        .on_mouse_up("left", (_e, cx) => { cx.stop_propagation(); act(cx); }))
+      .child(text);
+    if (g.upstream === "none") return [mark("sync-new", "\u2191new", t.dim, "Not on the remote yet: the branch has no upstream.")];
+    if (g.upstream === "gone") return [mark("sync-gone", "gone", t.ansi3, "Its upstream branch was deleted, likely merged.\nClick to have an agent clean it up.",
+      (cx) => this.handOff(w, key, TASKS.gone(g), cx))];
+    if (this.pulling.has(key)) return [mark("sync-pull", "\u2193\u2026", t.dim, "Pulling\u2026")];
+    const out = g.ahead ? `${g.ahead} to push:\n${commits(g.ahead, g.out ?? [])}` : "";
+    const incoming = g.behind ? `${g.behind} to pull:\n${commits(g.behind, g.incoming ?? [])}` : "";
+    const diverged = g.ahead && g.behind;
+    const tip = diverged ? `Diverged.\n${out}\n${incoming}\nClick to have an agent rebase it.` : null;
+    const rebase = (cx) => this.handOff(w, key, TASKS.rebase(g), cx);
+    return [
+      ...(g.ahead ? [mark("sync-ahead", `\u2191${g.ahead}`, t.ansi2, tip ?? out, diverged ? rebase : null)] : []),
+      ...(g.behind ? [mark("sync-behind", `\u2193${g.behind}`, t.ansi1, tip ?? `${incoming}\nClick to fast-forward.`,
+        diverged ? rebase : (cx) => this.pull([{ key, name: w.name }], cx))] : []),
+    ];
+  }
+
+  pullFolder(f, t) {
+    const list = this.pullable[f.id];
+    return div().id(`folder-pull-${f.id}`).flex_none().text_size(11).text_color(t.ansi1).cursor_pointer()
+      .hover((s) => s.text_color(t.foreground))
+      .tooltip(`Behind and can fast-forward: ${list.map((p) => p.name).join(", ")}.\nClick to pull them all.`)
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_up("left", (_e, cx) => { cx.stop_propagation(); this.pull(list, cx); })
+      .child(`\u2193${list.length}`);
+  }
+
+  row({ w, i, key, g, tree, nest, folder }, t) {
     const on = w.active;
     const high = rowHeight({ tree });
     const deep = nest?.trail.length ?? 0;
@@ -736,7 +913,7 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.pl(22 + inset(deep)).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(this.mark(w, t)))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(w.name))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          .child(g ? this.gitTail(g, tree, w, key, t) : div().flex_1())
           .when(Boolean(g?.web), el => el.child(div().id(`space-web-${w.id}`).flex_none().text_color(t.dim).cursor_pointer()
             .hover(s => s.text_color(t.foreground)).tooltip(g?.web ?? "")
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())

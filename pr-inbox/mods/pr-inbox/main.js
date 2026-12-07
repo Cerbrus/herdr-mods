@@ -9,9 +9,9 @@ const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8, AUTHOR = 72, SPLIT = [0.2, 0.8
 const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_MS = [30 * 1000, 90 * 1000];
 const TASK_ICON = "icons/agent.svg";
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
-const TASKS = { review: (number) => `When I say go, review #${number}`, mine: (number) => `When I say go, handle feedback on #${number}`, merge: (number) => `When I say go, merge #${number}`,
-  conflicts: (number) => `When I say go, resolve the merge conflicts on #${number}`,
-  dependabot: (number) => `When I say go, review #${number}, and fix any issues. Work towards finalizing this PR so it can be merged.` };
+const TASKS = { review: (number) => `Review #${number}`, mine: (number) => `Handle feedback on #${number}`, merge: (number) => `Merge #${number}`,
+  conflicts: (number) => `Resolve the merge conflicts on #${number}`,
+  dependabot: (number) => `Review #${number}, and fix any issues. Work towards finalizing this PR so it can be merged.` };
 const URGENCY = ["red", "yellow", "green", "draft", "waiting"];
 const FLAG_GLYPHS = { red: "●", yellow: "●", green: "●", draft: "✎", waiting: "○" };
 const FLAG_WORDS = { red: "need your action", yellow: "need attention", green: "ready or done by you", draft: "draft", waiting: "waiting on others" };

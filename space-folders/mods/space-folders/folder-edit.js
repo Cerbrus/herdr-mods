@@ -1,14 +1,15 @@
 // A spaces folder's menu and dialogs: the list opens its own mod as an overlay
 // with these props, and main.js hands that copy to this class.
-// props { mode: "menu", folder }: a popup with New space, New folder, Rename,
-//   Move to, Move up, Move down, Delete. Delete is only offered for an empty folder.
+// props { mode: "menu", folder }: a popup with New space, New folder, Pull all,
+//   Rename, Move to, Move up, Move down, Delete. Pull all is only offered when a
+//   space in it can fast-forward, Delete only for an empty folder.
 // props { mode: "move", folder }: a popup with the places the folder can move to.
 // props { mode: "name", folder?, parent? }: a dialog that renames `folder`, or
 //   names a new folder under `parent` (none: at the top level).
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { props, closeOverlay, openOverlay, theme, spaces } from "herdr";
+import { props, closeOverlay, openOverlay, theme, spaces, shared, setShared } from "herdr";
 import { state, walk, depthOf, parentOf, childrenOf, fits, emptyFolder, addFolder, renameFolder, removeFolder, moveFolder, placeFolder, MAX_DEPTH } from "./folders.js";
 
 const CHROME = "mods/workspace-chrome";
@@ -58,9 +59,11 @@ export class FolderEdit {
     const siblings = childrenOf(st, parentOf(st, id)).map((f) => f.id);
     const at = siblings.indexOf(id);
     const empty = emptyFolder(st, id, spaces());
+    const behind = shared("spaces.folders.pullable")?.[id];
     return [
       { label: "New space", icon: `${CHROME}/plus.svg`, run: () => openOverlay({ mod: "project-picker", kind: "dialog", width: 560, height: 0.7, props: { folder: id } }) },
       ...(depthOf(st, id) < MAX_DEPTH ? [{ label: "New folder", icon: `${CHROME}/folder-plus.svg`, run: () => open("name", { parent: id }) }] : []),
+      ...(behind ? [{ label: "Pull all (fast-forward)", icon: "icons/git.svg", hint: String(behind), run: () => setShared("spaces.folders.pull", { folder: id, at: Date.now() }) }] : []),
       { label: "Rename", icon: `${CHROME}/square-pen.svg`, rule: true, run: () => open("name", { folder: id }) },
       { label: "Move to…", icon: `${CHROME}/folder.svg`, run: () => open("move", { folder: id }, true) },
       ...(at > 0 ? [{ label: "Move up", icon: "mods/space-folders/chevron-up.svg", run: () => moveFolder(id, -1) }] : []),

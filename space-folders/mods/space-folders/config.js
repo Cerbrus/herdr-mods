@@ -10,3 +10,7 @@ export const SEED = [];
 // regard to case; a name that is only the prefix keeps its own first letter.
 //   export const AVATAR_PREFIXES = ["acme-", "contoso-"];
 export const AVATAR_PREFIXES = [];
+
+// The agent a new tab starts when a git marker hands it a task (rebase, clean
+// up). Without it, the agent you start most from Herdr's menus.
+//   export const ARGV = ["claude"];

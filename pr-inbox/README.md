@@ -22,7 +22,7 @@ Folded, it is one line: the counts, and the pull request that needs you most.
   | Open circle | Waiting on others |
 
 - **Reviewers at a glance.** A mark per reviewer at the end of the row: requested, approved, changes requested or commented. Hover for their names. Pull requests you review show their author next to the number.
-- **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `When I say go, review #409`, and likewise `handle feedback on #412`, `resolve the merge conflicts on #415` or `merge #388`. The agent waits for your go.
+- **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `Review #409`, and likewise `Handle feedback on #412`, `Resolve the merge conflicts on #415` or `Merge #388`. The agent starts on it at once.
 - **A click on the row** opens the pull request in the browser.
 - **Drag the line between the two lists** to give one more room; a double-click on it splits them evenly again.
 - It refreshes every five minutes, and again 30 seconds and 90 seconds after an agent finishes work in the space of a repository with a listed pull request, counting down `Refreshing in 30s` next to the arrow until then; the arrow at the right refreshes now and shows how old the list is.
@@ -73,7 +73,7 @@ In a space that is open, an idle agent with an empty session gets the task inste
 
 - **It reaches GitHub through `gh`**, with your login: one search every five minutes, plus two after an agent finishes in a watched space. Nothing else leaves your computer.
 - An agent counts as finished when it goes from working to done or idle; one that stops to ask permission does not. With `REPOS` set, a space whose name matches it is watched too, so a pull request an agent just opened shows up.
-- The task is sent as the agent's first message and starts with "When I say go,", so the agent holds until you say go and you can add to the task first.
+- The task is sent as the agent's first message, so the agent starts on it at once.
 - Finding a repository's folder uses `cmd`, so opening a space that is not open yet is Windows only. The lists work everywhere.
 - A pull request with the label `ship` needs no review: it shows green, ready to merge. Reviews by Copilot are ignored.
 - It expects a block of its own in the layout with a height in pixels: it folds by resizing that block.
