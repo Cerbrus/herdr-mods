@@ -3,16 +3,25 @@
 // props { mode: "menu", folder }: a popup with New space, New folder, Pull all,
 //   Rename, Move to, Move up, Move down, Delete. Pull all is only offered when a
 //   space in it can fast-forward, Delete only for an empty folder.
+// props { mode: "space", space, path, git }: a space's popup with Herdr's own items
+//   (Rename, the worktree ones by `git`: "main" or "linked", Close) plus opening
+//   `path` in the file manager; a space on another machine has no `path`.
 // props { mode: "move", folder }: a popup with the places the folder can move to.
 // props { mode: "name", folder?, parent? }: a dialog that renames `folder`, or
 //   names a new folder under `parent` (none: at the top level).
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { props, closeOverlay, openOverlay, theme, spaces, shared, setShared } from "herdr";
+import { props, closeOverlay, openOverlay, theme, spaces, shared, setShared, run, exec, window } from "herdr";
 import { state, walk, depthOf, parentOf, childrenOf, fits, emptyFolder, addFolder, renameFolder, removeFolder, moveFolder, placeFolder, MAX_DEPTH } from "./folders.js";
 
 const CHROME = "mods/workspace-chrome";
+const FILE_MANAGER = {
+  windows: ["Open in Explorer", (path) => ["explorer.exe", [path.replace(/\//g, "\\")]]],
+  macos: ["Reveal in Finder", (path) => ["open", [path]]],
+  linux: ["Open folder", (path) => ["xdg-open", [path]]],
+};
+const worktree = (space, action) => openOverlay({ mod: "worktree", kind: "dialog", ...(action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: { space, action } });
 const open = (mode, more, popup) => openOverlay({ mod: "space-folders", ...(popup ? { kind: "popup", width: 240, height: 320 } : { kind: "dialog", width: 420, height: 200 }), props: { mode, ...more } });
 
 export class FolderEdit {
@@ -47,6 +56,19 @@ export class FolderEdit {
   items() {
     const p = props();
     const id = p.folder;
+    if (p.mode === "space") {
+      const files = p.path && FILE_MANAGER[window()?.platform];
+      return [
+        { label: "Rename", icon: `${CHROME}/square-pen.svg`, run: () => run("space.rename", { id: p.space }) },
+        ...(files ? [{ label: files[0], icon: `${CHROME}/folder.svg`, run: () => exec(...files[1](p.path)).catch(() => {}) }] : []),
+        ...(p.git ? [
+          { label: "New worktree", icon: `${CHROME}/git-branch.svg`, run: () => worktree(p.space, "new") },
+          { label: "Open worktree", icon: `${CHROME}/git-branch.svg`, run: () => worktree(p.space, "open") },
+        ] : []),
+        ...(p.git === "linked" ? [{ label: "Remove worktree", icon: `${CHROME}/git-branch.svg`, run: () => worktree(p.space, "remove") }] : []),
+        { label: "Close", icon: `${CHROME}/x.svg`, rule: true, run: () => run("space.close", { id: p.space }) },
+      ];
+    }
     const st = state();
     if (p.mode === "move") {
       const parent = parentOf(st, id);

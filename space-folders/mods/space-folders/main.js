@@ -510,8 +510,9 @@ export default class Spaces extends View {
   }
 
   menu(w) {
-    // A popup is as tall as its items; height is only the most.
-    openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
+    const ps = panes();
+    const g = this.git[where(w, ps)];
+    openOverlay({ mod: "space-folders", kind: "popup", width: 210, height: 290, props: { mode: "space", space: w.id, path: w.machine ? null : place(w, ps), git: g ? (g.linked ? "linked" : "main") : null } });
   }
 
   orderingDue(now) {
