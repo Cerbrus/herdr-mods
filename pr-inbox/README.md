@@ -21,7 +21,8 @@ Folded, it is one line: the counts, and the pull request that needs you most.
   | Pencil | A draft of yours |
   | Open circle | Waiting on others |
 
-- **Reviewers at a glance.** A mark per reviewer at the end of the row: requested, approved, changes requested or commented. Hover for their names. Pull requests you review show their author next to the number.
+- **Open threads.** The number of unresolved review threads with a speech bubble, yellow when one waits on you: on your own pull request a thread whose last comment is not yours, on someone else's a thread you started that someone else answered last. Hover the row for both numbers.
+- **Reviewers at a glance.** A mark per reviewer after the title: requested, approved, changes requested or commented. Hover for their names. Pull requests you review show their author next to the number.
 - **An agent per pull request.** The icon in front of a row that needs something goes to the space of that repository (or opens it), sends the task to an agent there that has an empty session, or to a new agent tab: `Review #409`, and likewise `Handle feedback on #412`, `Resolve the merge conflicts on #415` or `Merge #388`. The agent starts on it at once.
 - **A click on the row** opens the pull request in the browser.
 - **Drag the line between the two lists** to give one more room; a double-click on it splits them evenly again.

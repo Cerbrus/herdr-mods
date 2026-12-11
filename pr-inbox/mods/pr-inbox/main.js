@@ -7,7 +7,7 @@ const OWNER = config.OWNER ?? "", REPOS = config.REPOS ?? null, ROOTS = config.R
 const NAMES = Object.fromEntries(Object.entries(config.NAMES ?? {}).map(([login, name]) => [login.toLowerCase(), name]));
 const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8, AUTHOR = 72, SPLIT = [0.2, 0.8];
 const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_MS = [30 * 1000, 90 * 1000];
-const TASK_ICON = "icons/agent.svg";
+const TASK_ICON = "icons/agent.svg", THREAD_ICON = "mods/pr-inbox/comment.svg", THREADS = 28, MARK = 11;
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 const TASKS = { review: (number) => `Review #${number}`, mine: (number) => `Handle feedback on #${number}`, merge: (number) => `Merge #${number}`,
   conflicts: (number) => `Resolve the merge conflicts on #${number}`,
@@ -33,6 +33,7 @@ fragment pr on PullRequest {
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login name } ... on Bot { login } } } }
   latestReviews(first: 20) { nodes { state author { ${PERSON} } } }
   reviews(first: 100) { nodes { state submittedAt author { ${PERSON} } } }
+  reviewThreads(first: 100) { nodes { isResolved opened: comments(first: 1) { nodes { author { login } } } latest: comments(last: 1) { nodes { author { login } } } } }
 }`.replace(/\s+/g, " ");
 
 const find = (node, id) => !node ? null : node.id === id ? node : (node.children ?? []).map((child) => find(child, id)).find(Boolean) ?? null;
@@ -83,11 +84,18 @@ function reviewAction(me, { requests, latest, standing }) {
   return ["red", "Review needed", true];
 }
 
+function threads(node, kind, me) {
+  const open = (node.reviewThreads?.nodes ?? []).filter((thread) => !thread.isResolved);
+  const by = (comments) => comments.nodes[0]?.author?.login;
+  const yours = (thread) => kind === "mine" || by(thread.opened) === me;
+  return { open: open.length, onYou: open.filter((thread) => yours(thread) && by(thread.latest) !== me).length };
+}
+
 function entry(node, kind, me) {
   const found = facts(node);
   const [flag, action, actionable] = kind === "mine" ? authoredAction(node, found) : reviewAction(me, found);
   return { kind, id: `${kind}-${node.repository.name}-${node.number}`, url: node.url, label: `${REPOS ? node.repository.name.replace(REPOS, "") : node.repository.name}#${node.number}`,
-    repo: node.repository.name, number: node.number, title: node.title, updated: node.updatedAt, flag, action, reviewers: found.reviewers,
+    repo: node.repository.name, number: node.number, title: node.title, updated: node.updatedAt, flag, action, reviewers: found.reviewers, threads: threads(node, kind, me),
     author: kind === "review" && node.author ? firstName(node.author) : null,
     task: actionable ? TASKS[TASKS[actionable] ? actionable : /^dependabot/.test(node.author?.login) ? "dependabot" : kind](node.number) : null };
 }
@@ -279,13 +287,15 @@ export default class PullRequests extends View {
         .child(div().child(status)));
   }
 
-  row(item, t, now) {
+  row(item, t, now, marks) {
     const colors = this.colors(t);
     const reviewColors = { REQUESTED: t.dim, APPROVED: t.ansi2, CHANGES_REQUESTED: t.ansi1, COMMENTED: t.ansi3 };
     const people = item.reviewers.map((person) => `${REVIEW_WORDS[person.state]} ${person.name}`);
+    const { open, onYou } = item.threads;
+    const discussion = open ? [`${open} open thread${open === 1 ? "" : "s"}${onYou ? `, ${onYou} waiting on you` : ""}`] : [];
     return h_flex().id(`pr-${item.id}`).h(ROW).flex_none().px(10).gap(8).items_center().cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .tooltip([item.action, `${item.repo}#${item.number}${item.author ? ` by ${item.author}` : ""}`, ...people].join("\n"))
+      .tooltip([item.action, `${item.repo}#${item.number}${item.author ? ` by ${item.author}` : ""}`, ...discussion, ...people].join("\n"))
       .on_click((_e, cx) => cx.open_url(item.url))
       .child(div().id(`task-${item.id}`).flex_none().size(20).flex().items_center().justify_center().rounded(4)
         .text_color(item.task ? t.muted : t.border)
@@ -296,7 +306,10 @@ export default class PullRequests extends View {
       .child(div().flex_none().w(138).truncate().text_color(t.foreground).child(item.label))
       .when(item.kind === "review", (el) => el.child(div().flex_none().w(AUTHOR).truncate().text_color(t.dim).child(item.author ?? "")))
       .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(item.title))
-      .child(h_flex().flex_none().gap(3).children(item.reviewers.map((person) => div().text_color(reviewColors[person.state]).child(REVIEW_GLYPHS[person.state]))))
+      .when(marks > 0, (el) => el.child(h_flex().flex_none().w(marks * MARK).justify_end()
+        .children(item.reviewers.map((person) => div().flex_none().w(MARK).flex().justify_center().text_color(reviewColors[person.state]).child(REVIEW_GLYPHS[person.state])))))
+      .child(h_flex().flex_none().w(THREADS).gap(2).items_center().justify_end().text_color(onYou ? t.ansi3 : t.dim)
+        .when(Boolean(open), (el) => el.child(div().child(String(open))).child(svg(THREAD_ICON).size(11).flex_none())))
       .child(div().flex_none().w(28).flex().justify_end().text_color(t.dim).child(age(item.updated, now)));
   }
 
@@ -327,13 +340,13 @@ export default class PullRequests extends View {
   }
 
   column(key, title, items, t, now, width) {
-    const empty = this.loaded ? "Nothing here" : "";
+    const empty = this.loaded ? "Nothing here" : "", marks = Math.max(0, ...items.map((item) => item.reviewers.length));
     return v_flex().when(Boolean(width), (el) => el.w(width).flex_none()).when(!width, (el) => el.flex_1()).h_full().min_w(0).min_h(0)
       .child(h_flex().h(ROW).flex_none().px(10).gap(6).items_center().text_size(11)
         .child(div().font_semibold().text_color(t.dim).child(title))
         .child(div().text_color(t.dim).child(`(${items.length})`)))
       .child(div().flex_1().min_h(0).relative()
-        .child(v_flex().id(`prs-${key}`).absolute().inset_0().overflow_y_scroll().children(items.map((item) => this.row(item, t, now)))
+        .child(v_flex().id(`prs-${key}`).absolute().inset_0().overflow_y_scroll().children(items.map((item) => this.row(item, t, now, marks)))
           .when(!items.length, (el) => el.child(div().px(10).h(ROW).flex().items_center().text_color(t.dim).child(empty))))
         .child(Scrollbar.vertical(`prs-${key}`).absolute().inset_0()));
   }
