@@ -12,6 +12,20 @@ Press a key, type a few letters, press Enter: the project opens as a new Herdr s
 - **Any folder.** Type a full path (`C:\somewhere\else`) and it is offered as it is.
 - With [Space Folders](../space-folders): opened from a folder's menu, the new space lands in that folder.
 
+## Start an agent
+
+[Agent Cards](../agent-cards) in the [Borderless Layout](../borderless) has a **New agent** button (`ctrl-n`) that opens the picker in a second form, centred on the window: pick a folder, and an agent starts there.
+
+![Start an agent](start-agent.png)
+
+- **Recent first.** With nothing typed, the five folders you used Claude Code in most, weighed by how recently, then **All** the others, alphabetically. Each row says how many Claude Code sessions it had and when the last was, and how many agents run there now.
+- **Typing** narrows the list as in the first form, and the most used folder wins among equals.
+- **Subfolders.** `Tab` or `→` goes into the chosen folder; its first row is the folder itself ("(here)"), then what is in it. `←` or `Shift+Tab` goes back up. Typing `web/src` works too.
+- **Enter starts the agent.** As a new tab in the space that is open on that folder, or else as a new space.
+- The roots themselves are listed too, so you can start an agent in `C:\DEV` as well.
+
+How much and how recently you used a folder comes from Claude Code's own record of its sessions, `~/.claude/projects`: the number of conversation files of each folder and the date of the newest. Sessions started outside Herdr count as well.
+
 ## Install
 
 Ask your agent in Herdr:
@@ -51,7 +65,8 @@ The file is yours: an update never overwrites it. Saving it applies at once. Unt
 ## Good to know
 
 - **Windows only for now.** It lists folders with `cmd` and builds paths with backslashes.
-- It looks one level deep: the folders directly under each root.
+- It looks one level deep: the folders directly under each root. In the Start an agent form you can go deeper with `Tab`.
+- **Start an agent reads `~/.claude/projects`** with `powershell`: only the folder names, how many conversation files each has and the date of the newest. Nothing is opened or sent.
 - A path that starts with `~` is not expanded. Type it in full.
 
 `RECIPE.md` has the full description for an agent that builds or changes the mod.

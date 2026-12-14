@@ -220,6 +220,10 @@ function Set-Fitting($Node) {
         }
         $script:fitted += "$origin for $($Node.content.mod)"
         $Node.content.mod = $origin
+        if ($Node.content.props -and $Node.content.props.fold) {
+            $Node.size = [pscustomobject]@{ weight = 1 }
+            $Node.min = 90
+        }
     }
     if ($Node.children) {
         $kept = @()

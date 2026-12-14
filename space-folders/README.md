@@ -18,6 +18,8 @@ The Spaces list of the Herdr sidebar as a tree: put your spaces in folders, nest
 - **Pull a whole folder.** A folder with spaces that can fast-forward shows `↓` and how many on its header; click it, or "Pull all" in its menu, to pull them all.
 - **New spaces land where you ask.** "New space" in a folder's menu opens the [Project Picker](../project-picker), and the space you pick goes into that folder.
 
+- **Folds away in the Borderless Layout.** There the list sits under the agents and folds into one bar, `Spaces 19 ›`: click it to unfold, the chevron in the header folds it again. Spaces you work in are reached through their agents. In your own layout: `"props": { "fold": true }` on a block with the id `spaces` and a height in pixels (`"size": { "px": 31 }`, `"min": 31`).
+
 A space outside every folder is loose and shows above the folders. Inside a folder its spaces come first, then its subfolders. Everything else is Herdr's own list: the branch next to a space (the markers after it are this mod's), worktrees under their repository, colours, other machines.
 
 ## Install

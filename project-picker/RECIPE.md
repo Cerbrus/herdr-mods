@@ -1,6 +1,6 @@
 # Project Picker
 
-A picker that opens a folder as a space. It drops down from the top of the window with a search field and a list of your project folders; you type a few letters, press Enter, and the folder opens as a new space with your agent already started in it. If that folder is already open, you are taken to its space instead. A full path you type is offered as it is, so any folder can be opened.
+A picker that opens a folder as a space, and in a second form starts an agent in a folder. It drops down from the top of the window with a search field and a list of your project folders; you type a few letters, press Enter, and the folder opens as a new space with your agent already started in it. If that folder is already open, you are taken to its space instead. A full path you type is offered as it is, so any folder can be opened.
 
 ![Project Picker](preview.png)
 
@@ -34,6 +34,22 @@ The picker has nothing to do with agent status and shows none.
   - otherwise a new space is made, named after the folder (its last path part, not its label), in that folder, running the command from `config.js` (`claude` as shipped).
 - **Opened from a folder's menu** in `space-folders` ("New space"), the new space lands in that folder. Opened any other way, it is loose.
 
+## Start an agent: the second form
+
+Opened with `props.agent` (by `agent-cards`' New agent row and its `agent-cards.start` command, as a `dialog` 560px wide, centred on the window). The same panel, with these differences:
+
+- **Title** "Start an agent"; placeholder "Folder to start an agent in…"; under the list one line in 11px `dim`: "↑↓ move · Tab or → open folder · Shift+Tab or ← up · Enter start".
+- **The folders** are those under the roots, as in the first form, plus each root itself when it isn't one of them already (labelled with its full path, `C:\DEV`). Each path once.
+- **Use** of a folder: when the picker opens, one `powershell -NoProfile -NonInteractive -Command` lists `~\.claude\projects`: per folder in it, its name, the number of `*.jsonl` files and the newest one's write time (ms). Claude Code names each folder after the working folder with every character but letters and digits turned into `-`. A listed folder takes every project folder whose name, lowercased, is its own path encoded that way, or starts with that plus `-` (worktrees and subfolders), the longest match winning. The result is kept in the shared state as `picker.usage` and shown from there at once the next time, until the new list arrives.
+- **Score**: `log2(1 + sessions) * 0.5 ^ (days since the newest / 7)`; 0 for a folder never used.
+- **Rows with nothing typed**: a "Recent" header (24px, 11px medium `dim`) with the five best-scored folders, an "All" header, then every other folder alphabetically. Without any used folder there are no headers.
+- **Typing**: the folders whose label contains the text; names that start with it, then names that contain it, then labels that contain it; then by score; then by label. A typed full path adds its row as in the first form.
+- **A slash** in the text means "inside": everything before the last `/` or `\` names a folder (a listed label, a label plus more parts, a full path, or else a path under the first root), and the rows are its subfolders that contain the text after the slash, listed once with `cmd /d /c dir /b /ad` and kept while the picker is open, without `node_modules` and `.git`, names that start with a dot last. With nothing after the slash the first row is the folder itself, "<label> (here)".
+- **Each row**: as in the first form, plus at the right, when agents run in that folder (an agent's pane `cwd` is the folder), a 6px `working` dot and "1 agent" / "n agents" in 11px `working`; then the sessions and "· 2h ago" (`m`, `h`, "yesterday", `d`) in 11px `dim`; and on the chosen row an 11px `chevron-right` in `dim`.
+- **The list** is as tall as its first ten rows (headers 24px, rows 32px) and scrolls past that.
+- **Keys**: Up and Down skip the headers. `Tab`, or `→` with the cursor at the end of the text, sets the text to the chosen row's label plus `/`. `Shift+Tab`, or `←` with the cursor at the end and the text ending in a slash, drops the last part. Enter and a click start.
+- **Starting**: closes the picker, then `tab.new { space, folder, argv: ARGV }` in a space on this computer whose folder is that folder, or else `space.new { name, folder, argv: ARGV }`.
+
 ## Built from
 
 One mod of its own, no layout changes.
@@ -44,21 +60,25 @@ One mod of its own, no layout changes.
   - `export const ROOTS = []`: a list of `{ path, label? }`, for example `{ path: "C:\\projects" }` or `{ path: "C:\\projects\\client", label: "client" }`. Shipped empty: the picker then only offers typed full paths.
   - `export const ARGV = ["claude"]`: what a new space starts.
   - When adding or updating the mod, keep an existing `config.js`. `main.js` falls back to `[]` and `["claude"]` when an export is missing.
+- `start-agent.js`: the second form, a class with `init(cx)` and `render()`. `main.js` hands over to it in `init` and `render` when `props().agent` is set, as `space-folders` does with its editor.
 - `main.js`: one `View`.
   - `init`: an `InputState` with `change` and `submit` handlers, a `ScrollHandle`, a focus handle, and one `cx.spawn` that lists each root in turn.
   - `rows()`: the filtered, sorted list plus the typed-path row.
   - `go(row)`: closes, then `space.select` or `space.new`.
   - Sizes: rows 32px; list height = `min(room, max(1, rows) * 32)` with `room = max(128, floor((window.viewport_size().height * 0.7 - 150) / 32) * 32)`.
 - Program it runs: `cmd /d /c dir /b /ad <root path>` once per root when it opens, through `exec`. A root that fails is skipped.
-- `herdr`: `spaces`, `run`, `exec`, `theme`, `props`, `closeOverlay`, `checking`, `shared`, `setShared`.
-- Commands: `space.select { id }`, `space.new { name, folder, argv }`.
-- `props`: `{ folder }`, the id of a `space-folders` folder (optional), and `overlay`, the id it closes itself with (`closeOverlay(props().overlay)`).
+- `herdr`: `spaces`, `run`, `exec`, `theme`, `props`, `closeOverlay`, `checking`, `shared`, `setShared`; the second form also `panes`, `agents` and `home`.
+- Commands: `space.select { id }`, `space.new { name, folder, argv }`; the second form `tab.new { space, folder, argv }`.
+- `props`: `{ folder }`, the id of a `space-folders` folder (optional), `{ agent: true }` for the second form, and `overlay`, the id it closes itself with (`closeOverlay(props().overlay)`).
 - Shared state: reads `spaces.folders` to find that folder's name for the title. Before `space.new` it writes `spaces.folders.incoming = { folder, path, at }` with `path` lowercased, with backslashes and no trailing slash, and `at` the time in milliseconds. `space-folders` picks that up and files the space.
 - Art: `search`, `folder` and `folder-plus` from the shipped `mods/workspace-chrome`. None of its own.
 
 ## Watch out
 
 - Windows only as written: folders are listed with `cmd` and `dir`, and paths are built and compared with backslashes.
+- The second form runs `powershell` once per opening to read `~\.claude\projects`: folder names, file counts and dates only. Tell the person before adding it.
+- `selected_range()` of the input says where the cursor is; `→` and `←` only move between folders with the cursor at the end of the text, so they still move the cursor inside it.
+- `agent-cards` looks for `start-agent.js` to decide whether to show its New agent row. Keep the file name.
 - It runs a program (`cmd`) and reads folder names outside its own folder. Tell the person before adding it.
 - A popup is as tall as its content, so a scroll container with only `min_h(0)` collapses and the picker shows empty. The list gets an explicit height in pixels instead.
 - `herdr-app check` loads the mod: skip the `exec` calls when `checking()` is true.
@@ -82,3 +102,4 @@ One mod of its own, no layout changes.
 - Opening the picker again shows "open" on that folder's row, and Enter on it shows the existing space instead of making a second one.
 - Typing a full path that is not in the list adds it as the first row with the `folder-plus` icon, and Enter opens it.
 - "New space" in a `space-folders` folder menu titles the picker "Open a space in <name>", and the space it opens appears in that folder.
+- Opened with `props.agent`: "Start an agent", centred, with Recent (session counts and ages) above All; `Tab` on a folder lists its subfolders under a "(here)" row, `Shift+Tab` goes back; Enter on a folder whose space is open adds a tab with the agent to that space.

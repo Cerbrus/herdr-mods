@@ -19,6 +19,8 @@ The folder menu is a popup (210px wide, 12.8px text, 31px rows, 14px icons, 7px 
 
 When the sidebar is narrower than 160px the list is a rail of 34px wide cells, left-aligned, with 6px kept free on the right for the scrollbar, and without the folder button. It is the same tree in the same order: a space is its 18px avatar square (a worktree space the branch icon), with its number and name as tooltip and the space menu on a right click. A folder is the folder icon, which folds on a click, opens the folder menu on a right click and has the name and count as tooltip; folded it is dimmer, smaller and has the count next to it. Loose spaces and top folders sit at the left edge, and what is in a folder moves right per level: by 10px when no folder has a subfolder, 7px with two levels of folders and 4px with three, so the deepest avatar still fits. With 7px or more a 1px guide line runs down from under each folder's icon, past everything in it; with 4px there is no room for lines. Folds are shared with the wide list, as is the unfolding around the space being looked at.
 
+With `props.fold` (the Borderless layout sets it) the list can fold to a bar: see "Folding" below.
+
 ## How it behaves
 
 Agent status: space rows do not show it, as in the shipped list. A folded folder shows a `●` before its count when a space in it or under it is `blocked`, or else `done`, in the theme's colour for that status. `working` and `idle` show nothing on a folder. In the rail a space that is `blocked` or `done` has an 8px dot in that colour on the top right corner of its avatar, and so has the icon of a folded folder for the spaces in it.
@@ -70,6 +72,8 @@ A detached HEAD shows none of them.
   - clean-up: "Clean up <branch>: its upstream branch was deleted. Check whether its work reached the default branch (it may have been squashed or rebased). If it did, remove this worktree and delete the branch (or, in a main checkout: switch to the default branch, pull it and delete the branch). If not, tell me what would be lost."
 - **Who gets the task**: the space is selected. An `idle` agent in it (the focused one first) with an empty session gets it through `hc send --if idle`, and its tab and pane are focused. An empty session is `turn` 0 in `hc ls --all --json`, or `❯ /clear` as the last line above an empty `❯` prompt between two `─` rules in `hc read`: the same check as PR Inbox and Timed Tabs, in a copy. Otherwise `tab.new { space, folder: <the place>, argv, task }`, where `argv` is `config.ARGV`, else the first installed entry of `knownAgents({ on })`, else `["claude"]`.
 
+- **Folding** (only with `props.fold`): the block with the id `spaces` holds the state in its height, as `pr-inbox` does. At 31px or less it is folded: the whole block is one 30px bar with a 1px `border` line on top, `Spaces`, the number of spaces and an 11px `chevron-right` at the right, all 11.5px `dim` (`foreground` under the pointer), tooltip "Spaces · n"; on the rail only the chevron. A click unfolds it with `layout.resize { id: "spaces", px }`, to the height it had (kept in `localStorage` as `height`) or 280px. Unfolded, the list keeps a 1px `border` line on top and the header gets a third 26px button before the others, a 12px `chevron-down`, tooltip "Fold the spaces", which stores the height and resizes the block to 31px.
+
 Clicking and reordering spaces, the git tail, colours, machine headers and scrolling to the active space behave as the shipped list.
 
 ## Built from
@@ -85,7 +89,8 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
   - `{ mode: "name", folder }` renames; `{ mode: "name", parent? }` names a new folder: dialog, 420 x 200.
 - `config.js`: `export const SEED = []`, a list of `{ name, takes: (space) => boolean }`, `export const AVATAR_PREFIXES = []`, name prefixes the avatar skips (matched without regard to case, not when the name is only the prefix; read as `config.AVATAR_PREFIXES ?? []`), and a commented `ARGV`, the agent a hand-off tab starts (read as `config.ARGV ?? null`). It is the person's own file. When adding or updating the mod, keep an existing `config.js`.
 - Shared state: `spaces.folders` (read by `project-picker` for the folder's name), `spaces.folders.incoming` (`{ folder, path, at }`, written by `project-picker`; the first loose local space whose `folder` equals `path` goes into `folder`, and the note is dropped then or after 20 seconds), `space.colors` (as shipped), `space.marks` (`{ <space id>: avatar text }`, written whenever it changes, read by `run-sidebar`), `spaces.folders.pullable` (`{ <folder id>: n }` for folders with places that can fast-forward, written by the list whenever it changes, read by the folder menu), `spaces.folders.pull` (`{ folder, at }`, written by the menu's Pull all; the list pulls that folder when `at` is newer than the last it took or its own start, and clears it), `spaces.folders.push` (`{ key, branch, publish, at }`, written before the push confirmation opens, taken and cleared by the list on `space-folders.push`).
-- `localStorage`: `spaces.folders.folded` (ids of folded folders), next to the shipped `machines.folded` and `machines.reconnecting`.
+- `props`: `fold` (from the layout); `mode` and the rest for the overlays below.
+- `localStorage`: `spaces.folders.folded` (ids of folded folders), `height` (the unfolded height of the block, with `fold`), next to the shipped `machines.folded` and `machines.reconnecting`.
 - `herdr`: `spaces`, `machines`, `panes`, `agents`, `notify`, `knownAgents`, `nextCommand`, `layout`, `window`, `theme`, `props`, `checking`, `shared`, `setShared`, `run`, `openOverlay`, `closeOverlay`, `exec`, `hc`, `watchFolder`.
 - Commands: `space.move`, `space.select`, `space.rename`, `space.close`, `tab.new`, `tab.select`, `pane.focus`, its own `space-folders.push` (run by the `confirm` dialog), `mod.open { name: "project-picker" }`, and the shipped `space.new { machine }` and `app.settings` on machine headers.
 - Overlays of other mods: `project-picker` as a dialog (560 wide, height 0.7, `props: { folder }`), the shipped `confirm` for a push, the shipped `worktree` from the space menu, the shipped `machine-add`.
@@ -93,6 +98,8 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
 - Art: the shipped `icons/gh.svg` and `icons/git.svg`, icons from the shipped `mods/workspace-chrome` (`folder`, `folder-plus`, `plus`, `chevron-down`, `chevron-right`, `branch`, `layers`, `square-pen`, `x`, `monitor`, `server`, and `spinner` at 10px with `.spin(900)` while pushing or pulling), plus its own `chevron-up.svg` (Lucide `chevron-up`, 24px, stroke 2) for "Move up".
 
 ## Watch out
+
+- Folding resizes the block with the id `spaces`: with `props.fold` the block needs that id and a pixel size with `"min": 31`, or the bar can't shrink to it. `Install.ps1` gives the shipped `spaces` list, which can't fold, a weight of 1 and a minimum of 90 in its place.
 
 - A mod cannot import from another mod's folder, so the menu and dialogs live inside this mod and it opens itself as an overlay. A copy opened with `props().mode` must return from `init` before any of the list's state and timers are set up, and `render` must hand over to the editor.
 - A popup is as tall as its content; `height` is only the most. Do not put a scroll container inside the menu, it collapses to nothing.
@@ -130,3 +137,4 @@ A clone of the shipped `spaces` mod, version 0.1.18 (`mod.json`: `"place": "none
 - A branch never pushed shows `↑new`; one whose remote branch was deleted shows `gone`, and clicking it opens an agent tab working on the clean-up task.
 - A branch with commits both ways: clicking `↑` or `↓` gives an agent the rebase task.
 - A branch only ahead: clicking `↑` asks "Push <branch>?" with the commits, Confirm pushes it and the marker goes; on the default branch the question names it. Clicking `↑new` asks "Publish <branch>?" and Confirm leaves the branch with an upstream and no marker.
+- With `props.fold` on a 31px `spaces` block: the list is one `Spaces n ›` bar; a click unfolds it to its last height, and the header's chevron folds it back to the bar.

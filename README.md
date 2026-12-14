@@ -8,14 +8,14 @@ Mods and a layout for the [Herdr](https://herdr.dev) desktop app. This is how on
 
 | | | Needs |
 |---|---|---|
-| [**Agent Cards**](agent-cards) | The Agents list as cards: a robot per agent, a context bar, a timer. Agents idle for 16 hours go to sleep. | |
+| [**Agent Cards**](agent-cards) | The Agents list as cards: a robot per agent, a context bar, a timer. In the Borderless Layout a New agent button, and idle agents put to sleep to save memory, restored with a click. | |
 | [**Timed Tabs**](timed-tabs) | The tab bar with a timer on every tab whose agent is working, flat tabs and a marker while you drag. | |
 | [**Space Folders**](space-folders) | The Spaces list as a tree: spaces in folders that nest and fold, each with a link to its GitHub page, and git markers you can click to push, pull or hand to an agent. | Project Picker |
-| [**Project Picker**](project-picker) | Press a key, type a few letters, Enter: a project opens as a space with your agent running. | |
+| [**Project Picker**](project-picker) | Press a key, type a few letters, Enter: a project opens as a space with your agent running. Also the folder picker behind New agent, with your most used folders first and their subfolders a `Tab` away. | |
 | [**Shortcuts**](shortcuts) | A panel with every keyboard shortcut of your Herdr, in plain words, with a filter. | Timed Tabs |
 | [**Run Configurations**](run-configurations) | Start your JetBrains run configurations and follow the output of each process, from a sidebar of your spaces or a Run tab. Windows only. | Timed Tabs |
 | [**PR Inbox**](pr-inbox) | Your open pull requests under the terminals, flagged by whose turn it is, with an agent one click away. | GitHub CLI |
-| [**Borderless Layout**](borderless) | Herdr's main layout with everything flush, and a place for each mod above. | |
+| [**Borderless Layout**](borderless) | Herdr's main layout with everything flush, agents first and spaces folded away, and a place for each mod above. | |
 
 Each folder has a `README.md` with pictures, how to set it up and how to use it.
 
@@ -58,6 +58,7 @@ Non-elevated and idempotent: run it again after a `git pull` to update. What a m
 - **`-Layout`** also installs the Borderless Layout, fitted to what you have: a place whose mod is not installed shows Herdr's own version or is left out. Once the layout is there, every later install fits it again. Switch to it with `ctrl-shift-l`.
 - **Without `-Layout`** a mod is installed but shows nowhere until a layout names it: `"content": { "mod": "agent-cards" }` in a block of your own layout.
 - **`-Rebind`** lets a mod take a key that already does something else. That is only `ctrl-shift-n`, which Herdr binds to "New space" and the Project Picker wants. Without it the key is reported and left alone.
+- In the Borderless Layout, `ctrl-n` opens New agent, so terminal programs don't get `ctrl-n` there.
 
 ## Yours to fill in
 
@@ -76,7 +77,8 @@ Saving the file applies it at once.
 
 Mods are trusted code that runs as you. These reach beyond Herdr:
 
-- **Agent Cards** fetches one avatar per agent from `api.dicebear.com`, sending a hash of the space and tab name.
+- **Agent Cards** fetches one avatar per agent from `api.dicebear.com`, sending a hash of the space and tab name. In the Borderless Layout it closes the pane of a Claude Code agent that has been idle for an hour, and starts `claude --resume` when you restore it.
+- **Project Picker** reads which folders Claude Code was used in from `~/.claude/projects` (names, counts and dates only), through `powershell`, when you open New agent.
 - **PR Inbox** asks GitHub for your pull requests through `gh`, every five minutes and shortly after an agent finishes work in one of their repositories.
 - **Run Configurations** starts the programs your run configurations name, when you press Run.
 - **Space Folders** runs `git fetch --prune` in each repository it lists, every five minutes while the window is in front, fast-forwards a branch (`git merge --ff-only`) when you click its `↓`, and pushes one when you click its `↑` and confirm.

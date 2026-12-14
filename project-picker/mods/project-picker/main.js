@@ -8,6 +8,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces, run, exec, theme, props, closeOverlay, checking, shared, setShared } from "herdr";
 import * as config from "./config.js";
+import { StartAgent } from "./start-agent.js";
 
 const ROOTS = config.ROOTS ?? [], ARGV = config.ARGV ?? ["claude"];
 
@@ -19,6 +20,7 @@ const typedPath = (text) => /^([a-z]:[\\/]|\\\\|~[\\/])/i.test(text);
 
 export default class SpaceOpen extends View {
   init(_props, cx) {
+    if (props()?.agent) { this.agent = new StartAgent(); this.agent.init(cx); return; }
     this.text = "";
     this.at = 0;
     this.folders = [];
@@ -75,6 +77,7 @@ export default class SpaceOpen extends View {
   }
 
   render() {
+    if (this.agent) return this.agent.render();
     const t = theme();
     const rows = this.rows();
     const open = new Set(spaces().filter((s) => !s.machine).map((s) => same(s.folder)));

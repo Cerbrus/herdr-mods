@@ -1,5 +1,8 @@
 {
   "global": {
     "alt-a": "agent-cards.top"
+  },
+  "layout:borderless": {
+    "ctrl-n": "agent-cards.start"
   }
 }

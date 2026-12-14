@@ -19,6 +19,7 @@ Herdr's main layout with everything flush: square panes and panels that sit agai
 
   ![Changes](changes.png)
 
+- **Agents first, spaces folded away.** The Agents list fills the sidebar, with a New agent button at the top (`ctrl-n`) that starts an agent in a folder you pick, and agents idle for an hour put to sleep to save memory, ready to restore with a click. The Spaces list sits under it, folded to one bar. See [Agent Cards](../agent-cards), [Project Picker](../project-picker) and [Space Folders](../space-folders); with Herdr's own lists in their place, both simply share the sidebar.
 - **Room for the other mods of this repository.** Each shows up in its place once it is installed. Without it, Herdr's own version shows, or the place stays empty:
 
   | Place | With the mod | Without |

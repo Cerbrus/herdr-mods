@@ -6,10 +6,10 @@ One person's Herdr setup, shared as inspiration: seven mods and a layout, one fo
 
 | Folder | What it is | Needs |
 |---|---|---|
-| `agent-cards` | The Agents list as cards with a robot avatar, a context bar and a timer | |
+| `agent-cards` | The Agents list as cards with a robot avatar, a context bar and a timer; in the `borderless` layout a New agent button and idle agents put to sleep | |
 | `timed-tabs` | The tab bar with a timer on tabs whose agent is working | |
 | `space-folders` | The Spaces list as a tree of folders | `project-picker` |
-| `project-picker` | A picker that opens a project as a space with an agent running | |
+| `project-picker` | A picker that opens a project as a space with an agent running, or starts an agent in a folder | |
 | `shortcuts` | A side panel page with every keyboard shortcut | `timed-tabs` |
 | `run-configurations` | JetBrains run configurations, from a sidebar of spaces or a Run tab. Windows only | `timed-tabs` |
 | `pr-inbox` | A bar with your open pull requests | GitHub CLI |
@@ -22,7 +22,7 @@ Each folder has its own `RECIPE.md`, which is the full description of that item,
 Do not install the set in one go. Before copying anything:
 
 1. Show the list above, with one line per item and the link to its `README.md` for the pictures.
-2. Say per item what it changes that the person will notice: which part of the window it replaces, which keys it takes (`project-picker` takes `ctrl-shift-n` from "New space"), what it runs or fetches (`agent-cards` fetches avatars from `api.dicebear.com`, `pr-inbox` calls `gh` every five minutes, `run-configurations` starts programs).
+2. Say per item what it changes that the person will notice: which part of the window it replaces, which keys it takes (`project-picker` takes `ctrl-shift-n` from "New space", `agent-cards` takes `ctrl-n` from terminal programs in the `borderless` layout), what it runs, fetches or closes (`agent-cards` fetches avatars from `api.dicebear.com` and, in the `borderless` layout, closes the panes of Claude Code agents idle for an hour, `project-picker` reads `~/.claude/projects` with `powershell`, `pr-inbox` calls `gh` every five minutes, `run-configurations` starts programs).
 3. Ask which items they want, and whether they want the `borderless` layout or the mods placed in the layout they already have. Wait for the answer.
 4. For each chosen item, ask what its recipe says to ask (the avatar style of `agent-cards`, the folders of `project-picker`, the organisation of `pr-inbox`) before installing it.
 

@@ -45,6 +45,7 @@ const RAIL_BAR = 6;
 // A space's name and its git tail never shrink below this, so a short one ("api")
 // stays readable instead of turning into an ellipsis next to a long branch.
 const SIDE_MIN = 48;
+const FOLD_BAR = 31;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
@@ -993,6 +994,20 @@ export default class Spaces extends View {
         .when(w.status === "blocked" || w.status === "done", (el) => el.child(this.asking(t, w.status)))), deep, indent, t);
   }
 
+  shut() {
+    return (find(layout(), "spaces")?.size?.px ?? Infinity) <= FOLD_BAR;
+  }
+
+  fold() {
+    const px = find(layout(), "spaces")?.size?.px;
+    if (!this.shut()) {
+      if (px) localStorage.setItem("height", String(px));
+      run("layout.resize", { id: "spaces", px: FOLD_BAR });
+      return;
+    }
+    run("layout.resize", { id: "spaces", px: Number(localStorage.getItem("height")) || 280 });
+  }
+
   render() {
     if (this.edit) return this.edit.render();
     const t = theme();
@@ -1019,11 +1034,28 @@ export default class Spaces extends View {
       this.revealedAt = this.activeAt;
       if (this.activeAt >= 0) this.scroll.scroll_to_item(this.activeAt);
     }
+    const foldable = Boolean(props()?.fold);
+    const shut = foldable && this.shut();
+    if (shut) {
+      return v_flex().size_full().min_h(0).bg(t.chrome).border_t(1).border_color(t.border).text_size(13)
+        .child(h_flex().id("spaces-unfold").h(30).flex_none().pl(16).pr(10).gap(6).items_center().text_size(11.5).text_color(t.dim)
+          .cursor_pointer().hover(s => s.text_color(t.foreground))
+          .when(collapsed, el => el.pl(0).pr(RAIL_BAR).justify_center())
+          .tooltip(`Spaces · ${sp.length}`)
+          .on_click(() => this.fold())
+          .when(!collapsed, el => el.child("Spaces").child(div().child(String(sp.length))).child(div().flex_1()))
+          .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none()));
+    }
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
+      .when(foldable, el => el.border_t(1).border_color(t.border))
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(RAIL_BAR).justify_center())
         .when(!collapsed, el => el.child("Spaces"))
         .child(h_flex().flex_none()
+          .when(foldable, el => el.child(div().id("spaces-fold").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
+            .tooltip("Fold the spaces")
+            .on_click(() => this.fold())
+            .child(svg("mods/workspace-chrome/chevron-down.svg").size(12))))
           .when(!collapsed, el => el.child(div().id("folder-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
             .tooltip("New folder")
             .on_click(() => openOverlay({ mod: "space-folders", kind: "dialog", width: 420, height: 200, props: { mode: "name" } }))

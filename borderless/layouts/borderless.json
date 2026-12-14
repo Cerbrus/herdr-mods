@@ -123,10 +123,14 @@
           "type": "column",
           "children": [
             {
-              "id": "spaces",
+              "id": "agents",
               "type": "block",
               "content": {
-                "mod": "space-folders"
+                "mod": "agent-cards",
+                "props": {
+                  "sleepAfter": 60,
+                  "start": true
+                }
               },
               "size": {
                 "weight": 1
@@ -134,15 +138,18 @@
               "min": 90
             },
             {
-              "id": "agents",
+              "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "agent-cards"
+                "mod": "space-folders",
+                "props": {
+                  "fold": true
+                }
               },
               "size": {
-                "weight": 1
+                "px": 31
               },
-              "min": 90
+              "min": 31
             }
           ]
         },
@@ -218,9 +225,9 @@
                             "width": 1,
                             "color": "accent"
                           },
+                          "veil": 0.15000000596046448,
                           "radius": 0,
-                          "gap": 1,
-                          "veil": 0.15
+                          "gap": 1
                         }
                       }
                     },

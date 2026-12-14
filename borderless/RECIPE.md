@@ -1,6 +1,6 @@
 # Borderless Layout
 
-Herdr's `main` layout with everything flush: square panes and panels separated by 1px lines instead of rounded cards with 8px between them. The lines that can be dragged turn `accent` under the pointer, panes without focus fade a little, and a Pane gaps option in Settings > Look can space split panes out into rounded cards. A tab with one pane is only the terminal, without a header or frame. The sidebar shows spaces in folders and agents as cards, the tab bar times working agents, the side panel has two more pages, a git graph and the keyboard shortcuts, and a bar with your pull requests sits between the terminals and the status bar.
+Herdr's `main` layout with everything flush: square panes and panels separated by 1px lines instead of rounded cards with 8px between them. The lines that can be dragged turn `accent` under the pointer, panes without focus fade a little, and a Pane gaps option in Settings > Look can space split panes out into rounded cards. A tab with one pane is only the terminal, without a header or frame. The sidebar shows agents as cards with a New agent button on top, putting idle agents to sleep, and under them the spaces in folders, folded to one bar, the tab bar times working agents, the side panel has two more pages, a git graph and the keyboard shortcuts, and a bar with your pull requests sits between the terminals and the status bar.
 
 ![Borderless Layout](preview.png)
 
@@ -10,7 +10,8 @@ Left to right, on the `canvas` background, with a 1px `border`-coloured divider 
 
 - **Sidebar**, 268px wide (44 to 480), `chrome` background. Top to bottom:
   - the brand row, 46px; dragging it moves the window;
-  - the spaces list and the agents list, sharing the height equally (weight 1 each, at least 90px each);
+  - the agents list, taking all the height left (weight 1, at least 90px), with `props { sleepAfter: 60, start: true }`;
+  - the spaces list under it, 31px (at least 31px) with `props { fold: true }`: folded to a bar, unfolded by clicking it;
   - the footer, 69px.
 - **Work area**, the rest of the width. Top to bottom:
   - the tab bar, 42px; dragging it moves the window;
@@ -48,8 +49,8 @@ root: row
   sidebar: column, 268px, min 44, max 480, background chrome, resizable false
     brand: block, 46px, window_drag, mod workspace-chrome
     sidebar-lists: column
-      spaces: block, weight 1, min 90, mod space-folders
-      agents: block, weight 1, min 90, mod agent-cards
+      agents: block, weight 1, min 90, mod agent-cards, props { sleepAfter: 60, start: true }
+      spaces: block, 31px, min 31, mod space-folders, props { fold: true }
     sidebar-footer: block, 69px, mod workspace-chrome, props { footer: true }
   work: column, resizable false
     tabs: block, 42px, window_drag, mod timed-tabs
@@ -81,9 +82,9 @@ What differs from the shipped `main` of 0.1.16:
 - `work-main` is new: a column around `work-body` and the new `prs` block.
 - `center` is new: a stack around `main` and the new `runner` block. `runs` is new, after `panel`.
 
-Mods that come with the layout, in this folder's `mods/` (described at the end of this recipe): `borderless-changes` and `borderless-tabs`. Mods it shows when they are installed, each a sibling folder of this repo with its own recipe: `space-folders`, `agent-cards`, `timed-tabs`, `shortcuts`, `pr-inbox`, and `run-configurations` with `run-sidebar`. One mod from another repository, shown when it is installed: `git-graph` (https://github.com/rabeeh-ta/herdr-git-graph). Shipped mods used as they are: `workspace-chrome` (twice, the footer with `props.footer`), `pane`, `workspace-status`, and `files` with `props.bare`. The layout passes no other `props` (but `view` to the runner and `bare` to Changes), runs no programs and has no art.
+Mods that come with the layout, in this folder's `mods/` (described at the end of this recipe): `borderless-changes` and `borderless-tabs`. Mods it shows when they are installed, each a sibling folder of this repo with its own recipe: `space-folders`, `agent-cards`, `timed-tabs`, `shortcuts`, `pr-inbox`, and `run-configurations` with `run-sidebar`. One mod from another repository, shown when it is installed: `git-graph` (https://github.com/rabeeh-ta/herdr-git-graph). Shipped mods used as they are: `workspace-chrome` (twice, the footer with `props.footer`), `pane`, `workspace-status`, and `files` with `props.bare`. The layout passes no other `props` (but `view` to the runner, `bare` to Changes, `sleepAfter` and `start` to the agents list and `fold` to the spaces list), runs no programs and has no art. The New agent button opens `project-picker` when it is installed.
 
-Fitting it to what is installed: the repo's `Install.ps1 -Layout` writes the layout so that a block whose mod is not installed shows what stands in for it (`spaces` for `space-folders`, `agents` for `agent-cards`, `borderless-tabs` for `timed-tabs`, `changes` for `borderless-changes`), and leaves the `graph`, `shortcuts`, `prs`, `runner` and `runs` blocks out when those mods are missing, as they have no shipped original. An agent adding the layout by hand does the same.
+Fitting it to what is installed: the repo's `Install.ps1 -Layout` writes the layout so that a block whose mod is not installed shows what stands in for it (`spaces` for `space-folders`, given weight 1 and a minimum of 90 as it cannot fold, `agents` for `agent-cards`, `borderless-tabs` for `timed-tabs`, `changes` for `borderless-changes`), and leaves the `graph`, `shortcuts`, `prs`, `runner` and `runs` blocks out when those mods are missing, as they have no shipped original. An agent adding the layout by hand does the same.
 
 ## Watch out
 
@@ -98,6 +99,8 @@ Fitting it to what is installed: the repo's `Install.ps1 -Layout` writes the lay
 - The tab bar's `Files` and `Changes` buttons select the stack children by the ids `files` and `changes`, and `timed-tabs` shows `Git` and `Keys` only when `panel-body` has a child with id `graph` and `shortcuts`. Keep the ids `panel`, `panel-body`, `files`, `changes`, `graph`, `shortcuts`.
 - `run-configurations`, `run-sidebar`, `run-menu` and `timed-tabs` find the stack by the id `runner` and select its other child to show the terminals again. Keep the id `runner`.
 - Leaving the `shortcuts` or `graph` block in without its mod gives a `Keys` or `Git` button that opens an empty page; leave the block out instead.
+- `space-folders` folds by resizing the block with id `spaces`, so that block needs a pixel size and `"min": 31`.
+- Keys for this layout go in the `layout:borderless` section: `ctrl-w` and `ctrl-shift-w` (`timed-tabs.close`) and `ctrl-n` (`agent-cards.start`), each from its mod's `keys.json`. Rename the layout and those sections must follow.
 - `space-folders` needs the `project-picker` mod, and the timer in `timed-tabs` reads `agents.changed`, which `agent-cards` writes: with the shipped `agents` list the timer starts counting when the tab bar first sees the agent working.
 - It is a clone: Herdr never updates it. After an app update, compare it with the shipped `main` layout and take over what fits. Since 0.1.20 `main` is built differently, so a three-way merge of the files gives conflicts that mean nothing; port by hand.
 - `traffic_lights` only matters on macOS.
@@ -112,6 +115,7 @@ Fitting it to what is installed: the repo's `Install.ps1 -Layout` writes the lay
 - In a split tab, the panes without focus look a little faded.
 - Pane gaps 8 in Settings > Look spaces split panes 8px apart with rounded corners; Off brings the 1px lines back.
 - The pull requests bar is 29px high under the terminals and unfolds on a click.
+- The sidebar shows the agents with a New agent row on top and a `Spaces n ›` bar at the bottom; `ctrl-n` opens the picker.
 - `ctrl-shift-l` switches back to the previous layout, which is unchanged.
 
 ## The mods that come with it
