@@ -4,13 +4,15 @@ The Agents list of the Herdr sidebar, with every agent as a card: a robot of its
 
 ![Agent Cards](preview.png)
 
+*As it looks in the [Borderless Layout](../borderless): see [below](#in-the-borderless-layout).*
+
 ## What you get
 
 - **A robot per agent.** The same space and tab always get the same robot, so you learn to find an agent by its face. It bobs while the agent works, shakes in bursts when the agent needs you and dims while it is idle.
 - **A context bar.** Green when there is room, through yellow to red as the context fills up, with the percentage next to it.
 - **A timer.** How long ago the agent's status last changed: `14m` working, `5m` waiting for you, `2h` idle. It survives a restart of Herdr.
-- **Groups by urgency.** Needs you, Working and Idle, as in the shipped list.
-- **Sleeping agents.** An agent idle for more than 16 hours moves to a folded Inactive group at the bottom, where its robot lies in bed with Z's rising from its head. Pinned agents and the one you are looking at stay awake.
+- **Groups by urgency.** Needs you, Done, Working and Idle, as in the shipped list.
+- **Sleeping agents.** Outside the Borderless Layout, an agent idle for more than 16 hours moves to a folded Inactive group at the bottom, where its robot lies in bed with Z's rising from its head. Pinned agents and the one you are looking at stay awake.
 - **Robots on the narrow rail too.** With the sidebar folded each agent is its robot, smaller, with its status in the corner and its context bar under it.
 
 Sorting, pinning and sub-agents work as in Herdr's own Agents list.
@@ -20,7 +22,7 @@ Sorting, pinning and sub-agents work as in Herdr's own Agents list.
 The [Borderless Layout](../borderless) turns on two more things, and drops the list's header (the "Agents" line with the sort button):
 
 - **A New agent button** across the top of the list, with its key (`ctrl-n`). It opens the [Project Picker](../project-picker) to choose the folder: see there. Without the Project Picker installed the button doesn't show.
-- **Idle agents are put to sleep to save memory.** A Claude Code agent that has been idle for an hour, out of sight, is closed: its pane goes, or its tab when it was alone there, and a space left with nothing in it closes too. It moves to an **Asleep** group at the bottom of the list, robot in bed. Click it and the conversation comes back (`claude --resume`) in a new tab of its space, or in a new space in the same [Space Folders](../space-folders) folder. Right-click a sleeping agent to Restore it, copy its session id, or Stop tracking it. Right-click a running agent to put it to sleep now. Asleep agents are forgotten after 30 days.
+- **Idle agents are put to sleep to save memory.** A Claude Code agent that has been idle for an hour, out of sight, is closed: its pane goes, or its tab when it was alone there, and a space left with nothing in it closes too. It moves to an **Asleep** group at the bottom of the list, robot in bed. Click it and the conversation comes back (`claude --resume`) in a new tab of its space, or in a new space in the same [Space Folders](../space-folders) folder. Right-click a sleeping agent to Restore it, copy its session id, or Stop tracking it. Right-click a Claude Code agent to put it to sleep now. Asleep agents are forgotten after 30 days.
 
   Pinned agents, agents in the tab you are looking at and agents with a sub-agent at work are never put to sleep, and looking at an agent starts its hour again. Sleeping needs the session file of the status line script (see [Good to know](#good-to-know)): an agent without one stays awake.
 
@@ -77,7 +79,7 @@ Saving the file applies it at once; the avatars of the new style are fetched as 
 ## Good to know
 
 - **The context bar needs a status line script.** The mod reads `data/claude-statusline/<terminal id>.json` in Herdr's folder (`~/.config/herdr-app`), a file with `{"pct": 34}` in it. Claude Code can write it from its status line; [this script](https://github.com/Cerbrus/utilities/tree/master/claude-statusline) does. Without it the bar stays empty and everything else works.
-- **Sleeping needs the session hook that comes with that script.** `herdr-session.ps1`, a Claude Code `SessionStart` hook, writes `<terminal id>.session.json` next to it with the conversation's id and folder (`{"session_id": "…", "cwd": "C:\\…"}`). Without that file an agent is never put to sleep, as it could not be restored.
+- **Sleeping needs the session hook that comes with that script.** `herdr-session.ps1`, a Claude Code `SessionStart` and `SessionEnd` hook, writes `<terminal id>.session.json` next to it with the conversation's id and folder (`{"session_id": "…", "cwd": "C:\\…"}`). It removes the file again when Claude Code exits normally. Without that file an agent is never put to sleep, as it could not be restored.
 - **Sleeping closes the agent's pane.** Claude Code keeps the conversation on disk as it goes, so nothing is lost, but whatever else ran in that pane ends with it.
 - **It reaches the network once per robot.** Avatars come from [DiceBear](https://www.dicebear.com) (`api.dicebear.com`). Only a hash of the space and tab name is sent, as the seed. The picture is kept in `data/agent-cards/avatars` and never fetched again.
 - **Avatars follow names.** Rename a space or tab and its agent gets a new avatar. Two agents in one tab share one.

@@ -77,13 +77,13 @@ Saving the file applies it at once.
 
 Mods are trusted code that runs as you. These reach beyond Herdr:
 
-- **Agent Cards** fetches one avatar per agent from `api.dicebear.com`, sending a hash of the space and tab name. In the Borderless Layout it closes the pane of a Claude Code agent that has been idle for an hour, and starts `claude --resume` when you restore it.
+- **Agent Cards** fetches one avatar per agent from `api.dicebear.com`, sending a hash of the space and tab name. In the Borderless Layout it closes the pane (or its tab, and a space left empty) of a Claude Code agent that has been idle for an hour, and starts `claude --resume` when you restore it.
 - **Project Picker** reads which folders Claude Code was used in from `~/.claude/projects` (names, counts and dates only), through `powershell`, when you open New agent.
 - **PR Inbox** asks GitHub for your pull requests through `gh`, every five minutes and shortly after an agent finishes work in one of their repositories.
 - **Run Configurations** starts the programs your run configurations name, when you press Run.
 - **Space Folders** runs `git fetch --prune` in each repository it lists, every five minutes while the window is in front, fast-forwards a branch (`git merge --ff-only`) when you click its `↓`, and pushes one when you click its `↑` and confirm.
 
-The rest only reads: `git`, and folder listings through `cmd`, `powershell` or `sh`.
+The rest only reads: `git`, and folder listings through `cmd`, `powershell` or `sh`. Agent Cards also copies a session id with `clip` when you ask it to.
 
 ## After a Herdr update
 

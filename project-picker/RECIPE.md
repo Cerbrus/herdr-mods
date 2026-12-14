@@ -39,15 +39,16 @@ The picker has nothing to do with agent status and shows none.
 Opened with `props.agent` (by `agent-cards`' New agent row and its `agent-cards.start` command, as a `dialog` 560px wide, centred on the window). The same panel, with these differences:
 
 - **Title** "Start an agent"; placeholder "Folder to start an agent in…"; under the list one line in 11px `dim`: "↑↓ move · Tab or → open folder · Shift+Tab or ← up · Enter start".
-- **The folders** are those under the roots, as in the first form, plus each root itself when it isn't one of them already (labelled with its full path, `C:\DEV`). Each path once.
+- **The folders** are those under the roots, as in the first form but without `node_modules` and `.git`, plus each root itself when it isn't one of them already (labelled with its full path, `C:\DEV`). Each path once.
 - **Use** of a folder: when the picker opens, one `powershell -NoProfile -NonInteractive -Command` lists `~\.claude\projects`: per folder in it, its name, the number of `*.jsonl` files and the newest one's write time (ms). Claude Code names each folder after the working folder with every character but letters and digits turned into `-`. A listed folder takes every project folder whose name, lowercased, is its own path encoded that way, or starts with that plus `-` (worktrees and subfolders), the longest match winning. The result is kept in the shared state as `picker.usage` and shown from there at once the next time, until the new list arrives.
 - **Score**: `log2(1 + sessions) * 0.5 ^ (days since the newest / 7)`; 0 for a folder never used.
 - **Rows with nothing typed**: a "Recent" header (24px, 11px medium `dim`) with the five best-scored folders, an "All" header, then every other folder alphabetically. Without any used folder there are no headers.
 - **Typing**: the folders whose label contains the text; names that start with it, then names that contain it, then labels that contain it; then by score; then by label. A typed full path adds its row as in the first form.
-- **A slash** in the text means "inside": everything before the last `/` or `\` names a folder (a listed label, a label plus more parts, a full path, or else a path under the first root), and the rows are its subfolders that contain the text after the slash, listed once with `cmd /d /c dir /b /ad` and kept while the picker is open, without `node_modules` and `.git`, names that start with a dot last. With nothing after the slash the first row is the folder itself, "<label> (here)".
-- **Each row**: as in the first form, plus at the right, when agents run in that folder (an agent's pane `cwd` is the folder), a 6px `working` dot and "1 agent" / "n agents" in 11px `working`; then the sessions and "· 2h ago" (`m`, `h`, "yesterday", `d`) in 11px `dim`; and on the chosen row an 11px `chevron-right` in `dim`.
+- **A slash** in the text means "inside": everything before the last `/` or `\` names a folder (a listed label, a label plus more parts, a full path, or else a path under the first root), and the rows are its subfolders that contain the text after the slash, listed once with `cmd /d /c dir /b /ad` and kept while the picker is open, without `node_modules` and `.git`, sorted with the names that start with the text after the slash first, then names that start with a dot last, then alphabetically. With nothing after the slash the first row is the folder itself, "<label> (here)". A leading `~` in such a path is replaced by `home()`.
+- **Each row**: as in the first form, plus at the right, when agents run in that folder (an agent's pane `cwd` is the folder), a 6px `working` dot and "1 agent" / "n agents" in 11px `working`; then the sessions and "· 2h ago" (`m`, `h`, "yesterday", `d`) in 11px `dim`; and on the chosen row an 11px `chevron-right` in `dim`, except on a "(here)" row and a typed path.
 - **The list** is as tall as its first ten rows (headers 24px, rows 32px) and scrolls past that.
-- **Keys**: Up and Down skip the headers. `Tab`, or `→` with the cursor at the end of the text, sets the text to the chosen row's label plus `/`. `Shift+Tab`, or `←` with the cursor at the end and the text ending in a slash, drops the last part. Enter and a click start.
+- **Keys**: Up and Down skip the headers. `Tab`, or `→` with the cursor at the end of the text, sets the text to the chosen row's label plus `/` (nothing on a "(here)" row). `Shift+Tab`, or `←` with the cursor at the end and the text ending in a slash, drops the last part. Enter and a click start.
+- **Instead of rows**: "Looking for folders…" while the roots or the browsed folder are being listed, else "No folder matches. Type a full path to start there." There is no text about empty `ROOTS`.
 - **Starting**: closes the picker, then `tab.new { space, folder, argv: ARGV }` in a space on this computer whose folder is that folder, or else `space.new { name, folder, argv: ARGV }`.
 
 ## Built from
@@ -66,12 +67,12 @@ One mod of its own, no layout changes.
   - `rows()`: the filtered, sorted list plus the typed-path row.
   - `go(row)`: closes, then `space.select` or `space.new`.
   - Sizes: rows 32px; list height = `min(room, max(1, rows) * 32)` with `room = max(128, floor((window.viewport_size().height * 0.7 - 150) / 32) * 32)`.
-- Program it runs: `cmd /d /c dir /b /ad <root path>` once per root when it opens, through `exec`. A root that fails is skipped.
+- Programs it runs, through `exec`: `cmd /d /c dir /b /ad <root path>` once per root when it opens (a root that fails is skipped). The second form also runs that once per browsed folder, and `powershell -NoProfile -NonInteractive -Command <script>` once per opening with `{ timeout: 20000 }`, whose failure leaves the usage as it was.
 - `herdr`: `spaces`, `run`, `exec`, `theme`, `props`, `closeOverlay`, `checking`, `shared`, `setShared`; the second form also `panes`, `agents` and `home`.
 - Commands: `space.select { id }`, `space.new { name, folder, argv }`; the second form `tab.new { space, folder, argv }`.
 - `props`: `{ folder }`, the id of a `space-folders` folder (optional), `{ agent: true }` for the second form, and `overlay`, the id it closes itself with (`closeOverlay(props().overlay)`).
-- Shared state: reads `spaces.folders` to find that folder's name for the title. Before `space.new` it writes `spaces.folders.incoming = { folder, path, at }` with `path` lowercased, with backslashes and no trailing slash, and `at` the time in milliseconds. `space-folders` picks that up and files the space.
-- Art: `search`, `folder` and `folder-plus` from the shipped `mods/workspace-chrome`. None of its own.
+- Shared state: reads `spaces.folders` to find that folder's name for the title. Before `space.new` it writes `spaces.folders.incoming = { folder, path, at }` with `path` lowercased, with backslashes and no trailing slash, and `at` the time in milliseconds. `space-folders` picks that up and files the space. The second form reads `picker.usage` at start and writes it when the `powershell` listing returns; it writes no `spaces.folders.incoming`.
+- Art: `search`, `folder`, `folder-plus` and (second form) `chevron-right` from the shipped `mods/workspace-chrome`. None of its own.
 
 ## Watch out
 
@@ -84,9 +85,9 @@ One mod of its own, no layout changes.
 - `herdr-app check` loads the mod: skip the `exec` calls when `checking()` is true.
 - A mod cannot import from another mod's folder. The link with `space-folders` is shared state only, and the mod works without that mod: the note it leaves is then never read.
 - The input is focused in `init` and once more after 600ms. Keep both calls.
-- Only the folders directly under each root are listed, one level deep, once per opening. There is no cache and no refresh while it is open.
+- The first form lists only the folders directly under each root, once per opening, with no cache and no refresh while it is open. The second form also lists the subfolders it is asked for and keeps them while it is open, and keeps the usage in `picker.usage` between openings.
 - A root's `path` must not end in a backslash: the folder's path is built as `<path>\<name>`.
-- A typed path is handed to `space.new` as typed, with only `/` turned into `\`. Nothing checks that it exists, and `~` is not expanded by the mod, so a `~` path is not recognised as already open.
+- A typed path is handed to `space.new` as typed, with only `/` turned into `\`. Nothing checks that it exists, and `~` is not expanded in the typed-path row, so a `~` path is not recognised as already open. In the second form, browsing inside a `~\` or `~/` path expands it with `home()`.
 - Spaces on other machines are ignored when looking for an open one, and the picker only opens folders on this computer.
 - The folder's menu in `space-folders` opens the picker with `kind: "dialog"`; `mod.open` uses the `popup` from `mod.json`. Both must work.
 - "New space" in the tab bar's menu and the command palette is still Herdr's own `space.new`.

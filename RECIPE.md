@@ -22,7 +22,7 @@ Each folder has its own `RECIPE.md`, which is the full description of that item,
 Do not install the set in one go. Before copying anything:
 
 1. Show the list above, with one line per item and the link to its `README.md` for the pictures.
-2. Say per item what it changes that the person will notice: which part of the window it replaces, which keys it takes (`project-picker` takes `ctrl-shift-n` from "New space", `agent-cards` takes `ctrl-n` from terminal programs in the `borderless` layout), what it runs, fetches or closes (`agent-cards` fetches avatars from `api.dicebear.com` and, in the `borderless` layout, closes the panes of Claude Code agents idle for an hour, `project-picker` reads `~/.claude/projects` with `powershell`, `pr-inbox` calls `gh` every five minutes, `run-configurations` starts programs).
+2. Say per item what it changes that the person will notice: which part of the window it replaces, which keys it takes (`project-picker` takes `ctrl-shift-n` from "New space", `agent-cards` takes `ctrl-n` from terminal programs in the `borderless` layout), what it runs, fetches or closes (`agent-cards` fetches avatars from `api.dicebear.com` and, in the `borderless` layout, closes the panes (or tabs, and spaces left empty) of Claude Code agents idle for an hour, `project-picker` reads `~/.claude/projects` with `powershell`, `pr-inbox` calls `gh` every five minutes, `run-configurations` starts programs).
 3. Ask which items they want, and whether they want the `borderless` layout or the mods placed in the layout they already have. Wait for the answer.
 4. For each chosen item, ask what its recipe says to ask (the avatar style of `agent-cards`, the folders of `project-picker`, the organisation of `pr-inbox`) before installing it.
 

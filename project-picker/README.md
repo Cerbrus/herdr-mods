@@ -67,6 +67,6 @@ The file is yours: an update never overwrites it. Saving it applies at once. Unt
 - **Windows only for now.** It lists folders with `cmd` and builds paths with backslashes.
 - It looks one level deep: the folders directly under each root. In the Start an agent form you can go deeper with `Tab`.
 - **Start an agent reads `~/.claude/projects`** with `powershell`: only the folder names, how many conversation files each has and the date of the newest. Nothing is opened or sent.
-- A path that starts with `~` is not expanded. Type it in full.
+- A path that starts with `~` is not expanded when you open it. Type it in full. In Start an agent, `~/` and a `Tab` do list your home folder.
 
 `RECIPE.md` has the full description for an agent that builds or changes the mod.

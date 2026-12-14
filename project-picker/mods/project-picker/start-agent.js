@@ -258,7 +258,7 @@ export class StartAgent {
         .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)))
       .child(v_flex().id("sa-list").h(Math.max(ROW, height)).min_h(0).overflow_y_scrollbar().track_scroll(this.scroll)
         .when(!picks.length, (el) => el.child(div().px(10).py(8).text_color(t.dim)
-          .child(this.loading || this.base() ? "Looking for folders…" : "No folder matches. Type a full path to start there.")))
+          .child(this.loading || this.base() && (this.subs[same(this.base().path)]?.loading ?? true) ? "Looking for folders…" : "No folder matches. Type a full path to start there.")))
         .children(rows.map((r, i) => {
           if (r.head) return div().id(`sa-h-${i}`).h(HEAD).flex_none().px(10).pt(6).text_size(11).font_medium().text_color(t.dim).child(r.head);
           const k = ++n;

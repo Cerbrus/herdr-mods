@@ -81,6 +81,7 @@ What differs from the shipped `main` of 0.1.16:
 - `panel-body` has two more children, `graph` and `shortcuts`.
 - `work-main` is new: a column around `work-body` and the new `prs` block.
 - `center` is new: a stack around `main` and the new `runner` block. `runs` is new, after `panel`.
+- `sidebar-lists`: `agents` first, then `spaces`; `spaces` is 31px with a minimum of 31 instead of weight 1 and minimum 90; `agents` gets `props { sleepAfter: 60, start: true }` and `spaces` `props { fold: true }`.
 
 Mods that come with the layout, in this folder's `mods/` (described at the end of this recipe): `borderless-changes` and `borderless-tabs`. Mods it shows when they are installed, each a sibling folder of this repo with its own recipe: `space-folders`, `agent-cards`, `timed-tabs`, `shortcuts`, `pr-inbox`, and `run-configurations` with `run-sidebar`. One mod from another repository, shown when it is installed: `git-graph` (https://github.com/rabeeh-ta/herdr-git-graph). Shipped mods used as they are: `workspace-chrome` (twice, the footer with `props.footer`), `pane`, `workspace-status`, and `files` with `props.bare`. The layout passes no other `props` (but `view` to the runner, `bare` to Changes, `sleepAfter` and `start` to the agents list and `fold` to the spaces list), runs no programs and has no art. The New agent button opens `project-picker` when it is installed.
 
