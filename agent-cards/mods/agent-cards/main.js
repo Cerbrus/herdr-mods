@@ -574,7 +574,9 @@ export default class Agents extends View {
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
-    list = list.map((a) => (a.status === "idle" && this.tasks[a.address] ? { ...a, status: "waiting" } : a));
+    const reported = new Map(all.map((k) => [k.address, k.report?.msg ?? ""]));
+    const onlyBackground = (a) => a.status === "idle" || (a.status === "working" && / still running$/.test(reported.get(a.address) ?? ""));
+    list = list.map((a) => (this.tasks[a.address] && onlyBackground(a) ? { ...a, status: "waiting" } : a));
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
