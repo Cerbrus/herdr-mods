@@ -402,7 +402,6 @@ export default class Agents extends View {
         tab_name: a.tab_name,
         tab_named: Boolean(tab?.named),
         name,
-        pct: this.context[a.address] ?? null,
         at: Date.now(),
       };
       setShared(SLEEPING, [entry, ...sleepingList().filter((e) => e.id !== entry.id)]);
@@ -429,7 +428,6 @@ export default class Agents extends View {
         .on_mouse_down("right", menu)
         .child(this.avatar(e, t, cx, true, RAIL_AVATAR)));
     }
-    const pct = e.pct;
     return h_flex()
       .id(`ag-${e.address}`).px(8).h(52).flex_none().rounded(8).items_center().gap(10)
       .cursor_pointer().hover((s) => s.bg(t.hover))
@@ -437,14 +435,11 @@ export default class Agents extends View {
       .on_click(() => wake(e))
       .on_mouse_down("right", menu)
       .child(this.avatar(e, t, cx, true))
-      .child(v_flex().flex_1().min_w(0).gap(6)
+      .child(v_flex().flex_1().min_w(0).gap(2)
         .child(h_flex().h(18).gap(5).items_center()
-          .child(div().min_w(0).max_w(detail ? 120 : 200).truncate().text_color(t.muted).child(e.space_name || e.name))
-          .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(detail ? `· ${detail}` : ""))
+          .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(e.space_name || e.name))
           .child(div().flex_none().text_size(11).text_color(t.dim).child(ago)))
-        .child(h_flex().gap(6).items_center()
-          .child(div().flex_1().h(4).bg(t.border).when(pct != null, (el) => el.child(div().h_full().w(`${pct}%`).bg(contextColor(pct)).opacity(0.5))))
-          .child(div().w(28).flex_none().text_right().text_size(10.5).text_color(t.dim).child(pct != null ? `${Math.round(pct)}%` : ""))));
+        .when(Boolean(detail), (el) => el.child(div().h(16).truncate().text_size(11.5).text_color(t.dim).child(detail))));
   }
 
   menu(t, m) {
