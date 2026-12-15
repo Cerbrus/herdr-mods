@@ -1,5 +1,5 @@
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex, Scrollbar } from "gpui-base";
+import { v_flex, h_flex, Scrollbar, HoverCard } from "gpui-base";
 import { exec, hc, theme, run, layout, props, checking, spaces, agents, panes, notify } from "herdr";
 import * as config from "./config.js";
 
@@ -25,7 +25,7 @@ const FRAGMENT = `fragment pr on PullRequest {
   author { ${PERSON} }
   labels(first: 20) { nodes { name } }
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login name } ... on Bot { login } } } }
-  latestReviews(first: 20) { nodes { state author { ${PERSON} } } }
+  latestReviews(first: 20) { nodes { state url author { ${PERSON} } } }
   reviews(first: 100) { nodes { state submittedAt author { ${PERSON} } } }
   reviewThreads(first: 50) { nodes { isResolved latest: comments(last: 1) { nodes { author { login } replyTo { author { login } } } } } }
 }`;
@@ -59,9 +59,10 @@ function facts(node) {
   }
   const standing = [...last.values()].filter((review) => review.state === "APPROVED" || review.state === "CHANGES_REQUESTED").map((review) => review.author);
   const reviewers = [
-    ...requests.map((person) => ({ login: person.login, name: firstName(person), state: "REQUESTED" })),
+    ...requests.map((person) => ({ login: person.login, name: firstName(person), state: "REQUESTED",
+      url: latest.find((review) => review.author.login === person.login)?.url })),
     ...latest.filter((review) => REVIEW_GLYPHS[review.state] && !requests.some((person) => person.login === review.author.login))
-      .map((review) => ({ login: review.author.login, name: firstName(review.author), state: review.state })),
+      .map((review) => ({ login: review.author.login, name: firstName(review.author), state: review.state, url: review.url })),
   ];
   return { requests, latest, standing, reviewers };
 }
@@ -305,13 +306,10 @@ export default class PullRequests extends View {
 
   row(item, t, now, marks) {
     const colors = this.colors(t);
-    const reviewColors = { REQUESTED: t.dim, APPROVED: t.ansi2, CHANGES_REQUESTED: t.ansi1, COMMENTED: t.ansi3 };
-    const people = item.reviewers.map((person) => `${REVIEW_WORDS[person.state]} ${person.name}`);
+    const reviewColors = this.reviewColors(t);
     const { open, onYou } = item.threads;
-    const discussion = open ? [`${open} open thread${open === 1 ? "" : "s"}${onYou ? `, ${onYou} waiting on you` : ""}`] : [];
-    return h_flex().id(`pr-${item.id}`).h(ROW).flex_none().px(10).gap(8).items_center().cursor_pointer()
+    const row = h_flex().id(`pr-${item.id}`).h(ROW).flex_none().px(10).gap(8).items_center().cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .tooltip([item.action, `${item.repo}#${item.number}${item.author ? ` by ${item.author}` : ""}`, ...discussion, ...people].join("\n"))
       .on_click((_e, cx) => cx.open_url(item.url))
       .child(div().id(`task-${item.id}`).flex_none().size(20).flex().items_center().justify_center().rounded(4)
         .text_color(item.task ? t.muted : t.border)
@@ -327,6 +325,38 @@ export default class PullRequests extends View {
       .child(h_flex().flex_none().w(THREADS).gap(2).items_center().justify_end().text_color(onYou ? t.ansi3 : t.dim)
         .when(Boolean(open), (el) => el.child(div().child(String(open))).child(svg(THREAD_ICON).size(11).flex_none())))
       .child(div().flex_none().w(28).flex().justify_end().text_color(t.dim).child(age(item.updated, now)));
+    return HoverCard.new(`card-${item.id}`).open_delay(500).trigger(row).content(this.card(item, t));
+  }
+
+  reviewColors(t) {
+    return { REQUESTED: t.dim, APPROVED: t.ansi2, CHANGES_REQUESTED: t.ansi1, COMMENTED: t.ansi3 };
+  }
+
+  card(item, t) {
+    const colors = this.colors(t), reviewColors = this.reviewColors(t);
+    const { open, onYou } = item.threads;
+    return v_flex().max_w(420).p(10).gap(6).bg(t.popover).border_1().border_color(t.border).rounded(6).shadow_md().text_size(12.5)
+      .child(div().font_weight(600).text_color(t.foreground).child(item.title))
+      .child(h_flex().gap(6).items_center().text_color(t.dim)
+        .child(this.link(`card-pr-${item.id}`, `${item.repo}#${item.number}`, item.url, t))
+        .when(Boolean(item.author), (el) => el.child(div().child(`by ${item.author}`))))
+      .child(h_flex().gap(6).items_center()
+        .child(div().flex_none().text_color(colors[item.flag]).child(FLAG_GLYPHS[item.flag]))
+        .child(div().text_color(t.foreground).child(item.action)))
+      .when(Boolean(open), (el) => el.child(h_flex().gap(6).items_center().text_color(onYou ? t.ansi3 : t.muted)
+        .child(svg(THREAD_ICON).size(11).flex_none())
+        .child(div().child(`${open} open thread${open === 1 ? "" : "s"}${onYou ? `, ${onYou} waiting on you` : ""}`))))
+      .when(item.reviewers.length > 0, (el) => el.child(v_flex().gap(2).pt(4).border_t_1().border_color(t.border)
+        .children(item.reviewers.map((person) => h_flex().gap(6).items_center()
+          .child(div().flex_none().w(12).text_color(reviewColors[person.state]).child(REVIEW_GLYPHS[person.state]))
+          .child(person.url ? this.link(`card-review-${item.id}-${person.login}`, `${REVIEW_WORDS[person.state]} ${person.name}`, person.url, t)
+            : div().text_color(t.muted).child(`${REVIEW_WORDS[person.state]} ${person.name}`))))));
+  }
+
+  link(id, text, url, t) {
+    return div().id(id).cursor_pointer().text_color(t.accent).hover((s) => s.underline())
+      .on_click((_e, cx) => { cx.stop_propagation(); cx.open_url(url); })
+      .child(text);
   }
 
   resize(e, cx) {
