@@ -139,6 +139,7 @@ async function makeFolder(path) {
 const SLEEPING = "agents.sleeping";
 const SLEEP_NOW = "agents.sleepNow";
 const FORGET_AFTER = 30 * 86400000;
+const SLEEPERS_SHOWN = 10;
 const SESSION_ID = /^[A-Za-z0-9-]+$/;
 const samePath = (path) => String(path ?? "").replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
 const sleepingList = () => (Array.isArray(shared(SLEEPING)) ? shared(SLEEPING) : []);
@@ -195,6 +196,7 @@ export default class Agents extends View {
       cx.notify();
     });
     this.folded = new Set(["inactive"]);
+    this.allSleepers = false;
     // Each agent's last state and when it changed (ms), kept across restarts.
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
@@ -461,6 +463,27 @@ export default class Agents extends View {
           .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(e.space_name || e.name))
           .child(div().flex_none().text_size(11).text_color(t.dim).child(ago)))
         .when(Boolean(detail), (el) => el.child(div().h(16).truncate().text_size(11.5).text_color(t.dim).child(detail))));
+  }
+
+  // The newest sleepers, then a row that shows the rest, or hides them again.
+  sleeperRows(list, t, cx, now, rail) {
+    const hidden = list.length - SLEEPERS_SHOWN;
+    if (hidden <= 0) return list.map((e) => this.sleeperRow(e, t, cx, now, rail));
+    const shown = this.allSleepers ? list : list.slice(0, SLEEPERS_SHOWN);
+    const toggle = (_e, cx) => { this.allSleepers = !this.allSleepers; cx.notify(); };
+    const more = rail
+      ? h_flex().flex_none().justify_center().child(h_flex()
+          .id("rail-asleep-more").w(RAIL_CELL).h(22).rounded(6).items_center().justify_center()
+          .text_size(10.5).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .tooltip(this.allSleepers ? "Show fewer" : `${hidden} more asleep`)
+          .on_click(toggle)
+          .child(this.allSleepers ? svg("mods/workspace-chrome/chevron-down.svg").size(11).flex_none() : `+${hidden}`))
+      : h_flex()
+          .id("asleep-more").px(8).h(28).flex_none().rounded(8).items_center()
+          .text_size(11.5).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .on_click(toggle)
+          .child(this.allSleepers ? "Show fewer" : `${hidden} more`);
+    return [...shown.map((e) => this.sleeperRow(e, t, cx, now, rail)), more];
   }
 
   menu(t, m) {
@@ -793,12 +816,12 @@ export default class Agents extends View {
           .tooltip(`Inactive \u00b7 ${g.members.length}`)
           .on_click((_e, cx) => { open ? this.folded.add(g.id) : this.folded.delete(g.id); cx.notify(); })
           .child(open ? svg("mods/workspace-chrome/chevron-down.svg").size(11).flex_none() : `+${g.members.length}`))] : []),
-        ...(open ? g.members.map((a, i) => (g.asleep ? this.sleeperRow(a, t, cx, now, true) : row(a, i))) : []),
+        ...(!open ? [] : g.asleep ? this.sleeperRows(g.members, t, cx, now, true) : g.members.map((a, i) => row(a, i))),
       ];
     };
     const rows = collapsed
       ? groups.flatMap(railGroup)
-      : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.asleep ? g.members.map((e) => this.sleeperRow(e, t, cx, now, false)) : g.members.flatMap(withKids))]);
+      : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.asleep ? this.sleeperRows(g.members, t, cx, now, false) : g.members.flatMap(withKids))]);
 
     return v_flex()
       .size_full()
