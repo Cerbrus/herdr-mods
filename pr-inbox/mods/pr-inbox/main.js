@@ -6,7 +6,7 @@ import * as config from "./config.js";
 const OWNER = config.OWNER ?? "", REPOS = config.REPOS ?? null, ROOTS = config.ROOTS ?? [], ARGV = config.ARGV ?? ["claude"];
 const NAMES = Object.fromEntries(Object.entries(config.NAMES ?? {}).map(([login, name]) => [login.toLowerCase(), name]));
 const BAR = 28, SEAM = 1, ROW = 24, MAX_ROWS = 8, AUTHOR = 72, SPLIT = [0.2, 0.8];
-const REFRESH_MS = 5 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_MS = [30 * 1000, 90 * 1000];
+const REFRESH_MS = 5 * 60 * 1000, SWEEP_MS = 30 * 60 * 1000, TICK_MS = 60 * 1000, WATCH_MS = 1000, SETTLE_MS = [30 * 1000, 90 * 1000];
 const TASK_ICON = "icons/agent.svg", THREAD_ICON = "mods/pr-inbox/comment.svg", THREADS = 28, MARK = 11;
 const PROMPT = "❯", RULE = /^─+$/, CLEARED = /^❯ \/clear$/;
 const TASKS = { review: (number) => `Review #${number}`, mine: (number) => `Handle feedback on #${number}`, merge: (number) => `Merge #${number}`,
@@ -19,22 +19,24 @@ const REVIEW_GLYPHS = { REQUESTED: "◷", APPROVED: "✓", CHANGES_REQUESTED: "�
 const REVIEW_WORDS = { REQUESTED: "Review requested from", APPROVED: "Approved by", CHANGES_REQUESTED: "Changes requested by", COMMENTED: "Commented by" };
 
 const PERSON = "login ... on User { name }";
-const QUERY = `query($mine: String!, $requested: String!, $reviewed: String!) {
-  viewer { login }
-  mine: search(query: $mine, type: ISSUE, first: 50) { nodes { ...pr } }
-  requested: search(query: $requested, type: ISSUE, first: 50) { nodes { ...pr } }
-  reviewed: search(query: $reviewed, type: ISSUE, first: 50) { nodes { ...pr } }
-}
-fragment pr on PullRequest {
-  url number title isDraft updatedAt mergeable reviewDecision
+const FRAGMENT = `fragment pr on PullRequest {
+  id url number title isDraft updatedAt mergeable reviewDecision
   repository { name }
   author { ${PERSON} }
   labels(first: 20) { nodes { name } }
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login name } ... on Bot { login } } } }
   latestReviews(first: 20) { nodes { state author { ${PERSON} } } }
   reviews(first: 100) { nodes { state submittedAt author { ${PERSON} } } }
-  reviewThreads(first: 100) { nodes { isResolved opened: comments(first: 1) { nodes { author { login } } } latest: comments(last: 1) { nodes { author { login } } } } }
-}`.replace(/\s+/g, " ");
+  reviewThreads(first: 50) { nodes { isResolved latest: comments(last: 1) { nodes { author { login } replyTo { author { login } } } } } }
+}`;
+const LISTS = ["mine", "requested", "reviewed"];
+const searches = (fields) => `query($mine: String!, $requested: String!, $reviewed: String!) {
+  viewer { login }
+  ${LISTS.map((list) => `${list}: search(query: $${list}, type: ISSUE, first: 30) { nodes { ${fields} } }`).join("\n")}
+}`;
+const QUERY = `${searches("...pr")} ${FRAGMENT}`.replace(/\s+/g, " ");
+const PROBE = searches("... on PullRequest { id updatedAt }").replace(/\s+/g, " ");
+const details = (ids) => `query { nodes(ids: ${JSON.stringify(ids)}) { ...pr } } ${FRAGMENT}`.replace(/\s+/g, " ");
 
 const find = (node, id) => !node ? null : node.id === id ? node : (node.children ?? []).map((child) => find(child, id)).find(Boolean) ?? null;
 const human = (person) => !/copilot/i.test(person?.login ?? "copilot");
@@ -86,9 +88,9 @@ function reviewAction(me, { requests, latest, standing }) {
 
 function threads(node, kind, me) {
   const open = (node.reviewThreads?.nodes ?? []).filter((thread) => !thread.isResolved);
-  const by = (comments) => comments.nodes[0]?.author?.login;
-  const yours = (thread) => kind === "mine" || by(thread.opened) === me;
-  return { open: open.length, onYou: open.filter((thread) => yours(thread) && by(thread.latest) !== me).length };
+  const latest = (thread) => thread.latest.nodes[0];
+  const yours = (thread) => kind === "mine" || (latest(thread)?.replyTo ?? latest(thread))?.author?.login === me;
+  return { open: open.length, onYou: open.filter((thread) => yours(thread) && latest(thread)?.author?.login !== me).length };
 }
 
 function entry(node, kind, me) {
@@ -106,6 +108,12 @@ function overview(data) {
   const seen = new Set();
   const incoming = scoped([...data.requested.nodes, ...data.reviewed.nodes]).filter((node) => node.author?.login !== me && !seen.has(node.url) && seen.add(node.url));
   return { mine: order(scoped(data.mine.nodes).map((node) => entry(node, "mine", me))), review: order(incoming.map((node) => entry(node, "review", me))) };
+}
+
+async function graphql(query, variables = []) {
+  const result = await exec("gh", ["api", "graphql", "-f", `query=${query}`, ...variables], { timeout: 60000 });
+  if (result.code) throw new Error(result.stderr.trim().split("\n")[0] || `gh exited with ${result.code}`);
+  return JSON.parse(result.stdout).data;
 }
 
 function awaitsFirstMessage(screen, turn) {
@@ -153,7 +161,7 @@ export default class PullRequests extends View {
     return ids;
   }
 
-  refresh(cx) {
+  refresh(cx, full = false) {
     if (this.loading) return;
     this.loading = true;
     this.started = Date.now();
@@ -161,10 +169,18 @@ export default class PullRequests extends View {
     cx.spawn(async (cx) => {
       try {
         const search = (filter) => `${OWNER ? `org:${OWNER} ` : ""}is:pr is:open ${filter}`;
-        const result = await exec("gh", ["api", "graphql", "-f", `query=${QUERY}`, "-f", `mine=${search("author:@me")}`,
-          "-f", `requested=${search("review-requested:@me")}`, "-f", `reviewed=${search("reviewed-by:@me")}`], { timeout: 60000 });
-        if (result.code) throw new Error(result.stderr.trim().split("\n")[0] || `gh exited with ${result.code}`);
-        Object.assign(this, overview(JSON.parse(result.stdout).data));
+        const filters = { mine: "author:@me", requested: "review-requested:@me", reviewed: "reviewed-by:@me" };
+        const sweep = full || !this.cache || Date.now() - this.swept >= SWEEP_MS;
+        const data = await graphql(sweep ? QUERY : PROBE, LISTS.flatMap((list) => ["-f", `${list}=${search(filters[list])}`]));
+        const listed = LISTS.flatMap((list) => data[list].nodes).filter((node) => node?.id);
+        const stale = (node) => this.cache.get(node.id)?.updatedAt !== node.updatedAt || this.cache.get(node.id).mergeable === "UNKNOWN";
+        const ids = sweep ? [] : [...new Set(listed.filter(stale).map((node) => node.id))];
+        const fetched = sweep ? listed : ids.length ? (await graphql(details(ids))).nodes.filter(Boolean) : [];
+        const known = new Map([...(sweep ? [] : this.cache), ...fetched.map((node) => [node.id, node])]);
+        this.cache = new Map(listed.filter((node) => known.has(node.id)).map((node) => [node.id, known.get(node.id)]));
+        const pick = (list) => ({ nodes: data[list].nodes.map((node) => this.cache.get(node?.id)).filter(Boolean) });
+        Object.assign(this, overview({ viewer: data.viewer, ...Object.fromEntries(LISTS.map((list) => [list, pick(list)])) }));
+        if (sweep) this.swept = Date.now();
         this.loaded = Date.now();
         this.error = null;
       } catch (error) {
@@ -282,7 +298,7 @@ export default class PullRequests extends View {
       .child(h_flex().id("prs-refresh").flex_none().h(20).px(6).gap(5).items_center().rounded(4).text_color(t.dim)
         .hover((s) => s.bg(t.raised).text_color(t.foreground))
         .tooltip(this.error ?? "Refresh now")
-        .on_click((_e, cx) => { cx.stop_propagation(); this.refresh(cx); })
+        .on_click((_e, cx) => { cx.stop_propagation(); this.refresh(cx, true); })
         .child(this.loading ? div().w(10).frames(["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], 90) : div().w(10).child("⟳"))
         .child(div().child(status)));
   }
