@@ -8,10 +8,10 @@ The Agents list of the Herdr sidebar, with every agent as a card: a robot of its
 
 ## What you get
 
-- **A robot per agent.** The same space and tab always get the same robot, so you learn to find an agent by its face. It bobs while the agent works, shakes in bursts when the agent needs you and dims while it is idle.
+- **A robot per agent.** The same space and tab always get the same robot, so you learn to find an agent by its face. It bobs while the agent works, shakes in bursts when the agent needs you and dims while it is idle. An agent waiting on background work it started stands still at full brightness.
 - **A context bar.** Green when there is room, through yellow to red as the context fills up, with the percentage next to it.
 - **A timer.** How long ago the agent's status last changed: `14m` working, `5m` waiting for you, `2h` idle. It survives a restart of Herdr.
-- **Groups by urgency.** Needs you, Done, Working and Idle, as in the shipped list.
+- **Groups by urgency.** Needs you, Done, Working, Waiting and Idle. Waiting is a Claude Code agent back at its prompt while shells, watchers, background agents or scheduled wakeups it started still run: Herdr calls it idle, the list shows a clock and what it waits on (`1 shell · 1 watcher`; hover for what each one is). A waiting agent is never put to sleep or moved to Inactive.
 - **Sleeping agents.** Outside the Borderless Layout, an agent idle for more than 16 hours moves to a folded Inactive group at the bottom, where its robot lies in bed with Z's rising from its head. Pinned agents and the one you are looking at stay awake.
 - **Robots on the narrow rail too.** With the sidebar folded each agent is its robot, smaller, with its status in the corner and its context bar under it.
 
@@ -80,6 +80,7 @@ Saving the file applies it at once; the avatars of the new style are fetched as 
 
 - **The context bar needs a status line script.** The mod reads `data/claude-statusline/<terminal id>.json` in Herdr's folder (`~/.config/herdr-app`), a file with `{"pct": 34}` in it. Claude Code can write it from its status line; [this script](https://github.com/Cerbrus/utilities/tree/master/claude-statusline) does. Without it the bar stays empty and everything else works.
 - **Sleeping needs the session hook that comes with that script.** `herdr-session.ps1`, a Claude Code `SessionStart` and `SessionEnd` hook, writes `<terminal id>.session.json` next to it with the conversation's id and folder (`{"session_id": "…", "cwd": "C:\\…"}`). It removes the file again when Claude Code exits normally. Without that file an agent is never put to sleep, as it could not be restored.
+- **Waiting needs the same hook on `Stop` and `Interrupt`.** At the end of each turn it writes the background work still running to `<terminal id>.tasks.json` (`{"tasks": [{"type": "shell", "description": "…"}], "crons": 0}`), and removes it when nothing runs, at the start and at the end of a session. Without it such agents show as Idle. Work that ends without waking Claude keeps showing until that agent's next turn ends.
 - **Sleeping closes the agent's pane.** Claude Code keeps the conversation on disk as it goes, so nothing is lost, but whatever else ran in that pane ends with it.
 - **It reaches the network once per robot.** Avatars come from [DiceBear](https://www.dicebear.com) (`api.dicebear.com`). Only a hash of the space and tab name is sent, as the seed. The picture is kept in `data/agent-cards/avatars` and never fetched again.
 - **Avatars follow names.** Rename a space or tab and its agent gets a new avatar. Two agents in one tab share one.

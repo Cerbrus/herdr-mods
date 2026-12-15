@@ -52,7 +52,7 @@ function title(tab, l) {
   const telling = live && live !== (l?.terminal ?? l?.address) && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== l?.program?.key;
   return (tab.name === prog || !tab.named) && telling ? live : tab.name;
 }
-const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
+const RANK = { blocked: 5, done: 4, working: 3, waiting: 2, idle: 1 };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
 // blocked. It's never done: it reports to its parent, and the parent's done is the news.
 // A kept sub-agent (one with a pane) is in agents() too: it keeps its own status, done included.
@@ -66,8 +66,20 @@ const SORTS = [
   { id: "grouped", label: "Grouped by space", icon: "layers" },
 ];
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
-const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
-const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
+const SECTION = { 5: "Needs you", 4: "Done", 3: "Working", 2: "Waiting", 1: "Idle" };
+const SECTION_STATUS = { 5: "blocked", 4: "done", 3: "working" };
+
+const TASK_WORDS = { shell: "shell", monitor: "watcher", subagent: "agent", workflow: "workflow", teammate: "teammate" };
+function waitingOn(info) {
+  const tasks = Array.isArray(info?.tasks) ? info.tasks : [];
+  const counts = {};
+  for (const k of tasks) { const w = TASK_WORDS[k?.type] ?? "task"; counts[w] = (counts[w] ?? 0) + 1; }
+  if (Number(info?.crons) > 0) counts.wakeup = Number(info.crons);
+  const text = Object.entries(counts).map(([w, n]) => `${n} ${w}${n === 1 ? "" : "s"}`).join(" · ");
+  if (!text) return null;
+  const tip = tasks.map((k) => k?.description).filter(Boolean).join("\n");
+  return { text, tip: tip || text };
+}
 
 function duration(ms) {
   const m = Math.floor(ms / 60000);
@@ -205,6 +217,7 @@ export default class Agents extends View {
     this.eyes = new Map();
     this.loading = new Set();
     this.context = {};
+    this.tasks = {};
     if (checking()) return;
     cx.spawn(async (cx) => {
       const folder = `${appHome()}/${CONTEXT_DIR}`;
@@ -219,17 +232,22 @@ export default class Agents extends View {
   }
 
   async readContext() {
-    const context = {};
+    const context = {}, tasks = {};
     for (const a of agents()) {
       if (!LOCAL_ID.test(a.address)) continue;
-      const text = await readTextFile(`${appHome()}/${CONTEXT_DIR}/${a.address}.json`).catch(() => null);
-      if (!text) continue;
+      const [text, pending] = await Promise.all(["json", "tasks.json"].map((ext) =>
+        readTextFile(`${appHome()}/${CONTEXT_DIR}/${a.address}.${ext}`).catch(() => null)));
       try {
-        const pct = JSON.parse(text).pct;
+        const pct = JSON.parse(text ?? "null")?.pct;
         if (Number.isFinite(pct)) context[a.address] = Math.max(0, Math.min(100, pct));
+      } catch {}
+      try {
+        const waiting = waitingOn(JSON.parse(pending ?? "null"));
+        if (waiting) tasks[a.address] = waiting;
       } catch {}
     }
     this.context = context;
+    this.tasks = tasks;
   }
 
   async awakeText(key) {
@@ -296,7 +314,10 @@ export default class Agents extends View {
   contextBar(a, t) {
     const pct = this.context[a.address];
     const known = pct != null;
+    const waiting = a.status === "waiting" ? this.tasks[a.address] : null;
     return h_flex().gap(6).items_center()
+      .when(Boolean(waiting), (el) => el.child(div().id(`wait-${a.address}`).flex_none().max_w(150).truncate()
+        .text_size(10.5).text_color(t.muted).tooltip(waiting.tip).child(waiting.text)))
       .child(div().flex_1().h(4).bg(t.border).when(known, (el) => el.child(div().h_full().w(`${pct}%`).bg(contextColor(pct)))))
       .child(div().w(28).flex_none().text_right().text_size(10.5).text_color(t.dim).child(known ? `${Math.round(pct)}%` : ""));
   }
@@ -532,6 +553,7 @@ export default class Agents extends View {
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+    if (a.status === "waiting") return svg("mods/workspace-chrome/clock.svg").size(12).mx(1).flex_none().text_color(t.muted);
     if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
     if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
     // Idle: a ring; done: a dot.
@@ -547,12 +569,13 @@ export default class Agents extends View {
     const collapsed = narrow();
     const sort = sortOf();
     let list = agents();
-    this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
     this.migratePins(all);
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
+    list = list.map((a) => (a.status === "idle" && this.tasks[a.address] ? { ...a, status: "waiting" } : a));
+    this.listed = new Map(list.map((a) => [a.address, a.status]));
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
     const nested = new Set(collapsed ? [] : list.flatMap((a) => this.tree(all, a.address).map((s) => s.t.address)));
@@ -649,7 +672,7 @@ export default class Agents extends View {
           .when(a.focused, (el) => el.bg(t.selected))
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
-          .tooltip([a.space_name, more].filter(Boolean).join(" \u00b7 ") || label(a))
+          .tooltip([a.space_name, more, a.status === "waiting" ? this.tasks[a.address]?.text : null].filter(Boolean).join(" \u00b7 ") || label(a))
           .on_click(() => run("pane.focus", { pane: a.pane }))
           .when(canSleep(a), (el) => el.on_mouse_down("right", () => sleepMenu(a)))
           .child(div().relative().size(RAIL_AVATAR).flex_none()
